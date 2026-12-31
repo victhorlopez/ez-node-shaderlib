@@ -1,0 +1,3157 @@
+// Generated from src/ of ez-node-shaderlib by its build.mjs. Do not edit.
+
+/**
+ * Everything the shader editor needs from litegraph that upstream does not have.
+ *
+ * It is loaded after litegraph.js, that is not modified, and before any node is registered: registerNodeType copies
+ * the methods of LGraphNode into each node class.
+ */
+(function(){
+
+// Calls `after` with the same arguments when the original method finishes
+function extend(object, name, after)
+{
+    var original = object[name];
+    object[name] = function(){
+        var result = original.apply(this, arguments);
+        after.apply(this, arguments);
+        return result;
+    };
+}
+
+//*********************************************************************************
+// LiteGraph
+//*********************************************************************************
+
+// Sizes and colors of the graphs saved until now, with others their nodes would overlap
+LiteGraph.NODE_TITLE_HEIGHT = 16;
+LiteGraph.NODE_TITLE_TEXT_Y = 13;
+LiteGraph.NODE_SLOT_HEIGHT = 15;
+LiteGraph.NODE_TITLE_COLOR = "#222";
+LiteGraph.NODE_SELECTED_TITLE_COLOR = "#000";
+LiteGraph.NODE_DEFAULT_COLOR = "#6E6E6E";
+LiteGraph.NODE_DEFAULT_BGCOLOR = "#444";
+LiteGraph.NODE_DEFAULT_BOXCOLOR = "#AEF";
+LiteGraph.LINK_COLOR = "#CAA";
+
+LiteGraph.showcode = true;
+
+LiteGraph.extendNodeTypeProperties = function(base_class, method_name, proto_method)
+{
+    if(!base_class.prototype)
+        throw("Cannot register a simple object, it must be a class with a prototype");
+
+    //extend class
+    base_class.prototype.extraproperties = base_class.prototype.extraproperties || {};
+    base_class.prototype.extraproperties[method_name] = proto_method;
+};
+
+LiteGraph.dispatchEvent = function(name, obj, element)
+{
+    var event = new Event(name, {bubbles:true, cancelable:true});
+    event.eventName = name;
+    event.data = obj;
+    (element || document).dispatchEvent(event);
+};
+
+// to improve a lot
+LiteGraph.removeExtension = function(name)
+{
+    return name.split('.')[0];
+};
+
+LiteGraph.hexToColor = function(color_hex, array)
+{
+    var hex = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(color_hex);
+    var color = [1,2,3].map(function(i){ return (parseInt(hex[i], 16)/255).toFixed(3); });
+    return array ? color.concat(1.0) : "vec4("+color.join(",")+", 1.0)";
+};
+
+LiteGraph.getOtputTypeFromMap = function(map)
+{
+    for(var key in map){
+        if(key != "float")
+            return key;
+    }
+    return "float";
+};
+
+// The name of the type is not enough to know if two slots are compatible: many accept several types, or take
+// the one of the other inputs. So here every glsl type is valid and LGraphNode.onConnectInput has the last word.
+var INCOMPATIBLE = "incompatible";
+var glsl_types = {"float":1, vec2:1, vec3:1, vec4:1};
+var isValidConnection = LiteGraph.isValidConnection;
+LiteGraph.isValidConnection = function(type_a, type_b)
+{
+    if(type_a === INCOMPATIBLE || type_b === INCOMPATIBLE)
+        return false;
+    return !!(glsl_types[type_a] && glsl_types[type_b]) || isValidConnection.call(this, type_a, type_b);
+};
+
+//*********************************************************************************
+// LGraph
+//*********************************************************************************
+
+var clear = LGraph.prototype.clear;
+LGraph.prototype.clear = function()
+{
+    this.globals = {}; // for the global vars in shaders
+    this.shader_output = null;
+    clear.call(this);
+};
+
+LGraph.prototype.updateExecutionOrder = (function(updateExecutionOrder){
+    return function(){
+        if(this.removing) // several nodes are being removed, it is called again at the end
+            return;
+        updateExecutionOrder.call(this);
+        for(var i = 0; i < this._nodes_in_order.length; ++i)
+            this._nodes_in_order[i].processNodePath();
+        this.checkLinksIntegrity();
+        LiteGraph.dispatchEvent("contentChange", null, null);
+    };
+})(LGraph.prototype.updateExecutionOrder);
+
+/**
+ * Updates the types of all the nodes and marks in red the links between types that do not match
+ * @method checkLinksIntegrity
+ */
+LGraph.prototype.checkLinksIntegrity = function()
+{
+    for(var i = 0; i < this._nodes_in_order.length; ++i)
+        this._nodes_in_order[i].updateTypes();
+
+    for(var id in this.links){
+        var link = this.links[id];
+        var origin_node = this.getNodeById( link.origin_id );
+        var target_node = this.getNodeById( link.target_id );
+        var output = origin_node && origin_node.outputs && origin_node.outputs[link.origin_slot];
+        var valid = !output || !target_node || !target_node.inputs || !target_node.inputs[link.target_slot]
+            || target_node.compareNodeTypes(origin_node, output, link.target_slot);
+        link.color = valid ? null : "#FF0000";
+    }
+};
+
+// Graphs saved before the update of litegraph have the links in an object, now it is an array
+var configure = LGraph.prototype.configure;
+LGraph.prototype.configure = function(data, keep_old)
+{
+    if(data && data.links && data.links.constructor !== Array){
+        var links = data.links;
+        data = Object.assign({}, data, { links: Object.keys(links).map(function(id){
+            var link = links[id];
+            return [link.id, link.origin_id, link.origin_slot, link.target_id, link.target_slot, link.type];
+        })});
+    }
+    return configure.call(this, data, keep_old);
+};
+
+/**
+ * Loads a graph from a url and calls configure
+ * @method loadFromURL
+ * @param {String} url configure a graph from a JSON string
+ * @param {Function} on_pre_configure callback
+ * @param {Function} on_complete callback
+ */
+LGraph.prototype.loadFromURL = function(url, on_pre_configure, on_complete)
+{
+    var that = this;
+    fetch(url).then(function(response){
+        if(!response.ok)
+            throw new Error(response.status + ": " + url);
+        return response.json();
+    }).then(function(obj){
+        if(on_pre_configure)
+            on_pre_configure(obj);
+        that.configure(obj);
+        if(on_complete)
+            on_complete(obj);
+    }, function(error){ // the errors of the graph itself are not hidden
+        console.error("The graph could not be opened", error);
+    });
+};
+
+/**
+ * Writes the shader of the graph for a target, without changing the one in graph.shader_output
+ * @method generateShader
+ * @param {Object} target one of EZShaderLib.targets
+ * @return {Object} the shader, null if there is no Output node
+ */
+LGraph.prototype.generateShader = function(target)
+{
+    var output = this.findNodesByType("core/Output")[0];
+    return output ? output.generateShader(target) : null;
+};
+
+//*********************************************************************************
+// LGraphNode: shader state
+//*********************************************************************************
+
+LGraphNode.prototype.initShaderState = function()
+{
+    this.options = this.options || {};
+    this.shader_piece = this.shader_piece || null;
+    this.codes = this.codes || []; //output codes in each output link channel
+    this.node_path = this.node_path || []; //the functions that have to be executed in one graph path
+    this.T_in_types = this.T_in_types || {}; // template types
+    this.T_out_types = this.T_out_types || {}; // template types
+    this.in_conected_using_T = this.in_conected_using_T || 0; // number of connected inputs using T types
+};
+
+extend(LGraphNode.prototype, "_ctor", function(){
+    this.initShaderState();
+    this.addBasicProperties();
+});
+
+// called by LiteGraph.createNode, many nodes do not call _ctor
+LGraphNode.prototype.onNodeCreated = function()
+{
+    this.initShaderState();
+    for(var i in this.extraproperties)
+        this.properties[i] = this.extraproperties[i];
+    this.addBasicProperties();
+};
+
+LGraphNode.prototype.addBasicProperties = function()
+{
+    this.properties.is_global = false;
+    this.properties.global_name = this.title;
+    this.options = this.options || {};
+    var is_global = this.options.is_global = this.options.is_global || {};
+    is_global.reloadonchange = 1;
+    is_global.callback = "callbackIsGlobal";
+    is_global.hidden = is_global.hasOwnProperty("hidden") ? is_global.hidden : true;
+    this.options.global_name = {hidden:!this.properties.is_global};
+};
+
+LGraphNode.prototype.callbackIsGlobal = function()
+{
+    this.setGlobalColor();
+    this.options.global_name.hidden = !this.options.global_name.hidden;
+};
+
+LGraphNode.prototype.setGlobalColor = function()
+{
+    if(this.properties.is_global)
+        this.color = "#AFA";
+    else
+        delete this.color;
+};
+
+LGraphNode.prototype.onSerialize = function(o)
+{
+    // these are the containers of the node, not copies
+    if(o.inputs)
+        o.inputs = LiteGraph.cloneObject(o.inputs);
+    if(o.outputs)
+        o.outputs = LiteGraph.cloneObject(o.outputs);
+    // typed arrays are not saved as arrays
+    o.pos = [o.pos[0], o.pos[1]];
+    o.size = [o.size[0], o.size[1]];
+
+    o.shader_piece = this.shader_piece;
+    o.T_out_types = this.T_out_types;
+    o.T_in_types = this.T_in_types;
+    o.in_conected_using_T = this.in_conected_using_T;
+    o.options = LiteGraph.cloneObject(this.options);
+};
+
+// The code is always generated again. Older graphs have it saved, but only as plain objects that cannot be used.
+LGraphNode.prototype.onConfigure = function()
+{
+    this.codes = [];
+};
+
+// a clone starts without connections, so without types, and it is not global
+var clone = LGraphNode.prototype.clone;
+LGraphNode.prototype.clone = function()
+{
+    var node = clone.call(this);
+    if(!node)
+        return node;
+    node.updateTypes();
+    if(node.properties.is_global){
+        node.properties.is_global = false;
+        node.options.global_name.hidden = true;
+        node.setGlobalColor();
+    }
+    return node;
+};
+
+/**
+ * addInput for shader nodes
+ * @method addShaderInput
+ * @param {string} name
+ * @param {string} type glsl type, empty if it accepts several
+ * @param {Object} types glsl types that it accepts, like {vec3:1, vec4:1}
+ * @param {Object} extra_info use_t:1 if the type depends on what is connected to the node, and types_list with the ones it can take
+ */
+LGraphNode.prototype.addShaderInput = function(name, type, types, extra_info)
+{
+    return this.addInput(name, type, Object.assign({types: types || {}}, extra_info));
+};
+
+/**
+ * addOutput for shader nodes, with the same parameters as addShaderInput
+ * @method addShaderOutput
+ */
+LGraphNode.prototype.addShaderOutput = function(name, type, types, extra_info)
+{
+    return this.addOutput(name, type, Object.assign({types: types || {}}, extra_info));
+};
+
+//*********************************************************************************
+// LGraphNode: types
+//*********************************************************************************
+
+/**
+ * computes the template types from the nodes connected to the inputs
+ * @method updateTypes
+ * @param {Number} skip_slot ignores what is connected to this input [optional]
+ **/
+LGraphNode.prototype.updateTypes = function(skip_slot)
+{
+    if(this.in_conected_using_T > 0){
+        this.in_conected_using_T = 0;
+        this.resetTypes();
+    }
+    if(!this.inputs || !this.graph)
+        return;
+    for(var i = 0; i < this.inputs.length; i++){
+        var input = this.inputs[i];
+        var link = input.use_t && i !== skip_slot && input.link != null && this.graph.links[input.link];
+        var node = link && this.graph.getNodeById(link.origin_id);
+        if(node && node.outputs && node.outputs[link.origin_slot])
+            this.infereTypes(node.outputs[link.origin_slot], i, node);
+    }
+};
+
+/**
+ * increments the counter of the inputs using template vars
+ * and then updates the inputs type with the output given
+ * @method infereTypes
+ **/
+LGraphNode.prototype.infereTypes = function(output, target_slot, node)
+{
+    this.connectTemplateSlot();
+    if(this.inputs[target_slot].use_t && this.in_conected_using_T == 1){
+        var out_types = node.getTypesFromOutputSlot(output);
+        for(var k in out_types){
+            this.T_in_types[k] = out_types[k];
+            this.T_out_types[k] = out_types[k];
+        }
+    }
+};
+
+LGraphNode.prototype.connectTemplateSlot = function()
+{
+    this.in_conected_using_T++;
+};
+
+// the objects are shared with the slots, so they have to be emptied instead of replaced
+LGraphNode.prototype.resetTypes = function()
+{
+    for(var k in this.T_in_types)
+        delete this.T_in_types[k];
+    for(var k in this.T_out_types)
+        delete this.T_out_types[k];
+};
+
+function isEmpty(types)
+{
+    return !types || Object.keys(types).length === 0;
+}
+
+LGraphNode.prototype.getTypesFromOutputSlot = function(output)
+{
+    if(output.use_t && !isEmpty(this.T_out_types))
+        return this.T_out_types;
+    return isEmpty(output.types) ? output.types_list : output.types;
+};
+
+/**
+ * checks if an input accepts any of the types of an output
+ * @method compareNodeTypes
+ * @param {LGraphNode} origin_node the node of the output
+ * @param {Object} output the output slot
+ * @param {Number} slot the position of the input in this node
+ **/
+LGraphNode.prototype.compareNodeTypes = function(origin_node, output, slot)
+{
+    var input = this.inputs[slot];
+    if(output.type && output.type == input.type)
+        return true;
+
+    var out_types = origin_node.getTypesFromOutputSlot(output);
+    var in_types = null;
+    if(input.use_t)
+        in_types = isEmpty(this.T_in_types) ? null : this.T_in_types;
+    else
+        in_types = isEmpty(input.types) ? input.types_list : input.types;
+
+    if(!out_types || !in_types)
+        return !!input.use_t;
+    for(var key in out_types)
+        if(in_types.hasOwnProperty(key))
+            return true;
+    return false;
+};
+
+/**
+ * checks if an output can be connected to an input, that may be already connected to something else
+ * @method acceptsConnection
+ **/
+LGraphNode.prototype.acceptsConnection = function(origin_node, output, slot)
+{
+    var input = this.inputs[slot];
+    var replaces = input.use_t && input.link != null;
+    if(replaces) // the current connection is going to be removed, so its type does not count
+        this.updateTypes(slot);
+    var accepted = this.compareNodeTypes(origin_node, output, slot);
+    if(replaces)
+        this.updateTypes();
+    return accepted;
+};
+
+LGraphNode.prototype.onConnectInput = function(target_slot, output_type, output, origin_node)
+{
+    return this.acceptsConnection(origin_node, output, target_slot);
+};
+
+LGraphNode.prototype.onConnectionsChange = function(type, slot, connected, link)
+{
+    // it is also called for every slot when a node is loaded
+    if(type != LiteGraph.INPUT || !link)
+        return;
+    if(connected && this.onInputConnect)
+        this.onInputConnect(slot);
+    else if(!connected && this.onInputDisconnect)
+        this.onInputDisconnect(slot);
+};
+
+// used when a link is dropped on a node but not on a slot: takes the first free input that accepts it
+LGraphNode.prototype.connectByType = function(slot, target_node)
+{
+    var output = this.outputs[slot];
+    for(var i = 0; target_node.inputs && i < target_node.inputs.length; ++i)
+        if(target_node.inputs[i].link == null && target_node.acceptsConnection(this, output, i))
+            return this.connect(slot, target_node, i);
+    return null;
+};
+
+// the same for a link dragged from an input
+LGraphNode.prototype.connectByTypeOutput = function(slot, source_node)
+{
+    for(var i = 0; source_node.outputs && i < source_node.outputs.length; ++i)
+        if(this.acceptsConnection(source_node, source_node.outputs[i], slot))
+            return source_node.connect(i, this, slot);
+    return null;
+};
+
+//*********************************************************************************
+// LGraphNode: shader code
+//*********************************************************************************
+
+LGraphNode.prototype.processInputCode = function(scope)
+{
+
+};
+
+LGraphNode.prototype.onGetNullCode = function(slot)
+{
+
+};
+
+LGraphNode.prototype.getInputCode = function(slot)
+{
+    var link = this.graph.links[this.inputs[slot].link];
+    var node = link && this.graph.getNodeById( link.origin_id );
+    var code = node && node.codes[link.origin_slot];
+    // a node without code to give is the same as not being connected
+    return code && code.getOutputVar() ? code : null;
+};
+
+/**
+ * returns the glsl type of the value connected to an input, "float" if there is nothing connected
+ * @method getConnectedType
+ **/
+LGraphNode.prototype.getConnectedType = function(slot)
+{
+    var link = this.graph.links[this.inputs[slot].link];
+    if(!link)
+        return "float";
+    var node = this.graph.getNodeById( link.origin_id );
+    var output = node.outputs[link.origin_slot];
+    return LiteGraph.getOtputTypeFromMap(output.use_t ? node.T_out_types : output.types) || "float";
+};
+
+/**
+ * converts the variables of the inputs before using them, some glsl functions need it
+ * @method convertInputs
+ * @param {Array} vars the name of the variable of each input
+ **/
+LGraphNode.prototype.convertInputs = function(vars)
+{
+    return vars;
+};
+
+/**
+ * if there is a vector among the inputs, turns the floats into vectors of the same type
+ * @method matchInputTypes
+ * @param {Array} vars the name of the variable of each input
+ **/
+LGraphNode.prototype.matchInputTypes = function(vars)
+{
+    var types = [];
+    var vector = null;
+    for(var i = 0; i < vars.length; i++){
+        types[i] = this.getConnectedType(i);
+        if(!vector && types[i] != "float")
+            vector = types[i];
+    }
+    return vars.map(function(name, i){
+        return vector && name && types[i] == "float" ? vector+"("+name+")" : name;
+    });
+};
+
+LGraphNode.prototype.getInputNodePath = function(slot)
+{
+    var link = this.graph.links[this.inputs[slot].link];
+    var node = link && this.graph.getNodeById( link.origin_id );
+    return node && node.node_path[link.origin_slot] || {};
+};
+
+LGraphNode.prototype.processNodePath = function()
+{
+    // every node that is needed to get the value of this one, by id
+    var path = {};
+    for(var i = 0; this.inputs && i < this.inputs.length; ++i)
+        Object.assign(path, this.getInputNodePath(i));
+    path[this.id] = this;
+
+    this.node_path = (this.outputs || []).map(function(){ return path; });
+};
+
+//*********************************************************************************
+// LGraphCanvas
+//*********************************************************************************
+
+// a graph just opened is shown from its origin
+extend(LGraphCanvas.prototype, "clear", function(){
+    this.ds.reset();
+    this.title_text_font = "bold 14px Arial";
+});
+
+// The size is in css pixels. Upstream draws the background for the pixel ratio of the screen,
+// but leaves to the page to do the same with the canvas.
+LGraphCanvas.prototype.resize = function(width, height)
+{
+    if(!width && !height){
+        var parent = this.canvas.parentNode;
+        width = parent.offsetWidth;
+        height = parent.offsetHeight;
+    }
+    var ratio = window.devicePixelRatio;
+    var canvas_width = Math.floor(width * ratio);
+    var canvas_height = Math.floor(height * ratio);
+    if(this.canvas.width == canvas_width && this.canvas.height == canvas_height && this.pixel_ratio == ratio)
+        return;
+
+    this.pixel_ratio = ratio;
+    this.canvas.style.width = width + "px";
+    this.canvas.style.height = height + "px";
+    this.canvas.width = this.bgcanvas.width = canvas_width;
+    this.canvas.height = this.bgcanvas.height = canvas_height;
+    this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    this.setDirty(true, true);
+};
+
+// While a link is dragged the slots that do not accept it are drawn dimmed. Only the type is
+// given to isValidConnection, so the ones that are not compatible are drawn with a type that is never valid.
+var drawNode = LGraphCanvas.prototype.drawNode;
+LGraphCanvas.prototype.drawNode = function(node, ctx)
+{
+    var other = this.connecting_node;
+    if(!other || (!this.connecting_output && !this.connecting_input))
+        return drawNode.call(this, node, ctx);
+
+    var that = this;
+    var key = this.connecting_output ? "inputs" : "outputs";
+    var slots = node[key];
+    if(slots)
+        node[key] = slots.map(function(slot, i){
+            var accepted = node != other && (that.connecting_output
+                ? node.acceptsConnection(other, that.connecting_output, i)
+                : other.acceptsConnection(node, slot, that.connecting_slot));
+            return accepted ? slot : Object.assign({}, slot, {type: INCOMPATIBLE});
+        });
+    try {
+        return drawNode.call(this, node, ctx);
+    } finally {
+        node[key] = slots;
+    }
+};
+
+// for the same reason, do not highlight a slot that is not going to accept the link
+extend(LGraphCanvas.prototype, "processMouseMove", function(e){
+    var node = this.connecting_node && this.node_over;
+    if(!node)
+        return;
+    if(this.connecting_output && this._highlight_input){
+        var slot = this.isOverNodeInput(node, e.canvasX, e.canvasY);
+        if(slot != -1 && !node.acceptsConnection(this.connecting_node, this.connecting_output, slot))
+            this._highlight_input = this._highlight_input_slot = null;
+    } else if(this.connecting_input && this._highlight_output){
+        var slot = this.isOverNodeOutput(node, e.canvasX, e.canvasY);
+        if(slot != -1 && !this.connecting_node.acceptsConnection(node, node.outputs[slot], this.connecting_slot))
+            this._highlight_output = null;
+    }
+});
+
+// Nodes can be dragged from outside of the canvas, giving their type as text, and graphs as json files
+var processDrop = LGraphCanvas.prototype.processDrop;
+LGraphCanvas.prototype.processDrop = function(e)
+{
+    var that = this;
+    LGraphCanvas.active_canvas = this;
+    this.canvas.focus();
+
+    var type = e.dataTransfer.getData("text");
+    if(LiteGraph.registered_node_types[type]){
+        e.preventDefault();
+        this.adjustMouseEvent(e);
+        var node = LiteGraph.createNode(type);
+        node.pos = [e.canvasX, e.canvasY];
+        this.graph.add(node);
+        return false;
+    }
+
+    var file = e.dataTransfer.files[0];
+    if(file && this.onDropFile && LGraphCanvas.getFileExtension(file.name) == "json"){
+        e.preventDefault();
+        var reader = new FileReader();
+        reader.onload = function(){
+            that.onDropFile(reader.result, file.name, file);
+        };
+        reader.readAsText(file);
+        return false;
+    }
+    return processDrop.call(this, e);
+};
+
+// the order is updated only once, when all of them are removed
+var deleteSelectedNodes = LGraphCanvas.prototype.deleteSelectedNodes;
+LGraphCanvas.prototype.deleteSelectedNodes = function()
+{
+    this.graph.removing = true;
+    try {
+        deleteSelectedNodes.call(this);
+    } finally {
+        this.graph.removing = false;
+    }
+    this.graph.updateExecutionOrder();
+};
+
+// The clones keep the inputs connected, to the other clones if their origin is also cloned
+LGraphCanvas.onMenuNodeClone = function(value, options, e, menu, node)
+{
+    var canvas = LGraphCanvas.active_canvas;
+    var graph = node.graph;
+    var selected = Object.keys(canvas.selected_nodes).length ? canvas.selected_nodes : [node];
+    var clones = {};
+
+    graph.beforeChange();
+    for(var i in selected){
+        var original = selected[i];
+        var cloned = original.clonable === false ? null : original.clone();
+        if(!cloned)
+            continue;
+        cloned.pos = [original.pos[0] + 15, original.pos[1] + 15];
+        graph.add(cloned);
+        clones[original.id] = cloned;
+    }
+    for(var id in clones){
+        var inputs = graph.getNodeById(id).inputs || [];
+        for(var j = 0; j < inputs.length; ++j){
+            var link = graph.links[inputs[j].link];
+            if(link)
+                (clones[link.origin_id] || graph.getNodeById(link.origin_id)).connect(link.origin_slot, clones[id], j);
+        }
+    }
+    if(Object.keys(clones).length)
+        canvas.selectNodes(clones);
+    graph.afterChange();
+};
+
+// The properties are edited in the panel of the page, that also updates the shader
+LGraphCanvas.prototype.onShowNodePanel = function(node)
+{
+
+};
+
+var getNodeMenuOptions = LGraphCanvas.prototype.getNodeMenuOptions;
+LGraphCanvas.prototype.getNodeMenuOptions = function(node)
+{
+    var hidden = {Properties:1, Mode:1};
+    return getNodeMenuOptions.call(this, node).filter(function(option, i, options){
+        // nor the separator after them
+        return !(option ? hidden[option.content] : options[i-1] && hidden[options[i-1].content]);
+    });
+};
+
+})();
+
+function LGraph1ParamNode()
+{
+    this.addShaderOutput("result","", this.getOutputTypes(), this.getOutputExtraInfo() );
+    this.addShaderInput("A","", this.getInputTypes(), this.getInputExtraInfo());
+    this.shader_piece = EZShaderLib.CodeLib[this.getCodeName()]; // hardcoded for testing
+
+}
+
+LGraph1ParamNode.prototype.constructor = LGraph1ParamNode;
+
+
+LGraph1ParamNode.prototype.onExecute = function()
+{
+    //this.processNodePath();
+}
+
+//LGraph1ParamNode.prototype.processNodePath = function()
+//{
+//    var input = this.getInputNodePath(0);
+//    this.insertIntoPath(input);
+//    this.node_path[0] = input;
+//}
+
+
+LGraph1ParamNode.prototype.processInputCode = function(scope, priority_modifier)
+{
+    this.codes = []; // without its inputs the node has no code
+
+    var code_A = this.getInputCode(0); // normal
+
+    if(code_A){
+        // (output, incident, normal)
+        var output_code = this.codes[0] = this.shader_piece.getCode(
+            { out_var:this.getCodeName() + "_" + this.id,
+                a:code_A.getOutputVar(),
+                scope:scope,
+                out_type:this.getOutputType(),
+                order:this.order
+            }
+        ); // output var must be fragment
+        output_code.merge(code_A);
+    }
+
+}
+
+LGraph1ParamNode.prototype.getOutputType = function()
+{
+    var obj = this.output_types ? this.output_types :  this.T_out_types;
+    var string_type = LiteGraph.getOtputTypeFromMap(obj);
+    return string_type;
+}
+
+
+LGraph1ParamNode.prototype.getOutputTypes = function()
+{
+    return this.output_types ? this.output_types :  this.T_out_types;
+}
+
+LGraph1ParamNode.prototype.getInputTypes = function()
+{
+    return this.intput_types ? this.intput_types :  this.T_in_types;
+}
+
+LGraph1ParamNode.prototype.getScope = function()
+{
+    return CodePiece.FRAGMENT; // TODO need to really check the scope
+}
+
+LGraph1ParamNode.prototype.getCodeName = function()
+{
+    return this.code_name;
+}
+
+LGraph1ParamNode.prototype.getInputExtraInfo = function()
+{
+    return this.in_extra_info;
+}
+
+LGraph1ParamNode.prototype.getOutputExtraInfo = function()
+{
+    return this.out_extra_info;
+}
+
+//LiteGraph.registerNodeType("texture/reflect", LGraphReflect);
+
+function LGraph2ParamNode()
+{
+    this.addShaderOutput("Result","", this.getOutputTypes(), this.getOutputExtraInfo() );
+    this.addShaderInput("A","", this.getInputTypesA(), this.getInputExtraInfoA());
+    this.addShaderInput("B","", this.getInputTypesB(), this.getInputExtraInfoB());
+    this.shader_piece = EZShaderLib.CodeLib[this.getCodeName()];
+
+
+}
+
+LGraph2ParamNode.prototype.constructor = LGraph2ParamNode;
+
+
+LGraph2ParamNode.prototype.onExecute = function()
+{
+    //this.processNodePath();
+}
+
+//LGraph2ParamNode.prototype.processNodePath = function()
+//{
+//    var input1 = this.getInputNodePath(0);
+//    var input2 = this.getInputNodePath(1);
+//    this.mergePaths(input1,input2);
+//    this.insertIntoPath(input1);
+//    this.node_path[0] = input1;
+//}
+
+
+LGraph2ParamNode.prototype.processInputCode = function(scope)
+{
+    this.codes = []; // without its inputs the node has no code
+    var output_code = EZShaderLib.EMPTY_CODE;
+
+    var code_A = this.getInputCode(0) || this.onGetNullCode(0, scope);
+    var code_B = this.getInputCode(1) || this.onGetNullCode(1 , scope);
+    if(code_A && code_B){
+        var vars = this.convertInputs([code_A.getOutputVar(), code_B.getOutputVar()]);
+        // (out_var, a, b, c, scope, out_type)
+        output_code = this.codes[0] = this.shader_piece.getCode(
+            { out_var:this.getCodeName() + "_" + this.id,
+            a:vars[0],
+            b:vars[1],
+            scope:scope,
+            out_type:this.getOutputType(),
+            order:this.order
+            }); // output var must be fragment
+        // if the alpha is an input, otherwise hardcoded
+        output_code.merge(code_A);
+        output_code.merge(code_B);
+    }
+
+}
+
+LGraph2ParamNode.prototype.getOutputTypes = function()
+{
+    return this.output_types ? this.output_types :  this.T_out_types;
+}
+
+LGraph2ParamNode.prototype.getInputTypesA = function()
+{
+    return this.intput_typesA ? this.intput_typesA :  this.T_in_types;
+}
+
+LGraph2ParamNode.prototype.getInputTypesB = function()
+{
+    return this.intput_typesB ? this.intput_typesB :  this.T_in_types;
+}
+
+
+LGraph2ParamNode.prototype.getOutputType = function()
+{
+    var obj = this.output_types ? this.output_types :  this.T_out_types;
+    var string_type = LiteGraph.getOtputTypeFromMap(obj);
+    return string_type;
+}
+
+LGraph2ParamNode.prototype.getScope = function()
+{
+    return CodePiece.FRAGMENT; // TODO need to really check the scope
+}
+
+LGraph2ParamNode.prototype.getCodeName = function()
+{
+    return this.code_name;
+}
+
+LGraph2ParamNode.prototype.getInputExtraInfoA = function()
+{
+    return this.in_extra_infoA;
+}
+
+LGraph2ParamNode.prototype.getInputExtraInfoB = function()
+{
+    return this.in_extra_infoB;
+}
+
+
+LGraph2ParamNode.prototype.getOutputExtraInfo = function()
+{
+    return this.out_extra_info;
+}
+
+
+//LiteGraph.registerNodeType("texture/reflect", LGraphReflect);
+
+function LGraph3ParamNode()
+{
+    this.addShaderOutput("Result","", this.getOutputTypes(), this.getOutputExtraInfo() );
+    this.addShaderInput("A","", this.getInputTypesA(), this.getInputExtraInfoA());
+    this.addShaderInput("B","", this.getInputTypesB(), this.getInputExtraInfoB());
+    this.addShaderInput("C","", this.getInputTypesC(), this.getInputExtraInfoC());
+    this.shader_piece = EZShaderLib.CodeLib[this.getCodeName()]; // hardcoded for testing
+
+}
+
+LGraph3ParamNode.prototype.constructor = LGraph3ParamNode;
+
+LGraph3ParamNode.prototype.onExecute = function()
+{
+    //this.processNodePath();
+}
+
+LGraph3ParamNode.prototype.processInputCode = function(scope)
+{
+    this.codes = []; // without its inputs the node has no code
+
+    var output_code = EZShaderLib.EMPTY_CODE;
+
+    var code_A = this.getInputCode(0) || this.onGetNullCode(0, scope);
+    var code_B = this.getInputCode(1) || this.onGetNullCode(1, scope);
+    var code_C = this.getInputCode(2) || this.onGetNullCode(2, scope);
+    if(code_A && code_B && code_C){
+        // (out_var, a, b, c, scope, out_type)
+
+        var vars = this.convertInputs([code_A.getOutputVar(), code_B.getOutputVar(), code_C.getOutputVar()]);
+        output_code = this.codes[0] = this.shader_piece.getCode(
+                { out_var:this.getCodeName() + "_" + this.id,
+                    a:vars[0],
+                    b:vars[1],
+                    c:vars[2],
+                    scope:scope,
+                    out_type:this.getOutputType(),
+                    order:this.order
+                }); // output var must be fragment
+        // if the alpha is an input, otherwise hardcoded
+        // we need to set the order into the code so the lines set up correctly
+        output_code.setOrder(this.order);
+
+        if(code_C){
+            output_code.merge(code_C);
+        }
+        output_code.merge(code_A);
+        output_code.merge(code_B);
+    }
+
+
+}
+
+//LGraph3ParamNode.prototype.processNodePath = function()
+//{
+//    var input1 = this.getInputNodePath(0);
+//    var input2 = this.getInputNodePath(1);
+//    var input3 = this.getInputNodePath(2);
+//    this.mergePaths(input1,input2);
+//    this.mergePaths(input1,input3);
+//    this.insertIntoPath(input1);
+//
+//    this.node_path[0] = input1;
+//
+//}
+
+
+LGraph3ParamNode.prototype.getOutputTypes = function()
+{
+    return this.output_types ? this.output_types :  this.T_out_types;
+}
+
+LGraph3ParamNode.prototype.getInputTypesA = function()
+{
+    return this.intput_typesA ? this.intput_typesA :  this.T_in_types;
+}
+
+LGraph3ParamNode.prototype.getInputTypesB = function()
+{
+    return this.intput_typesB ? this.intput_typesB :  this.T_in_types;
+}
+
+LGraph3ParamNode.prototype.getInputTypesC = function()
+{
+    return this.intput_typesC ? this.intput_typesC :  this.T_in_types;
+}
+
+LGraph3ParamNode.prototype.getOutputType = function()
+{
+    var obj = this.output_types ? this.output_types :  this.T_out_types;
+    var string_type = LiteGraph.getOtputTypeFromMap(obj);
+    return string_type;
+}
+
+LGraph3ParamNode.prototype.getScope = function()
+{
+    return CodePiece.FRAGMENT; // TODO need to really check the scope
+}
+
+LGraph3ParamNode.prototype.getCodeName = function()
+{
+    return this.code_name;
+}
+
+LGraph3ParamNode.prototype.getInputExtraInfoA = function()
+{
+    return this.in_extra_infoA;
+}
+
+LGraph3ParamNode.prototype.getInputExtraInfoB = function()
+{
+    return this.in_extra_infoB;
+}
+
+LGraph3ParamNode.prototype.getInputExtraInfoC = function()
+{
+    return this.in_extra_infoC;
+}
+
+LGraph3ParamNode.prototype.getOutputExtraInfo = function()
+{
+    return this.out_extra_info;
+}
+
+
+//LiteGraph.registerNodeType("texture/reflect", LGraphReflect);
+
+//Constant
+function LGraphConstColor()
+{
+    this.addShaderOutput("color","vec4", {vec4:1});
+    this.properties = { color:"#ffffff"};
+    this.editable = { property:"value", type:"vec4" };
+    this.options =  this.options || {};
+    this.options.is_global = {hidden:false};
+    this.boxcolor = this.properties.color;
+    this.shader_piece = new PConstant("vec4"); // hardcoded for testing
+    this.global_var = {name:"vec4_"+this.id, value: this.properties , getValue:function(){return LiteGraph.hexToColor(this.value["color"], true)}};
+}
+
+LGraphConstColor.title = "Color";
+LGraphConstColor.desc = "Constant color";
+
+
+LGraphConstColor.prototype.onDrawBackground = function(ctx)
+{
+    this.bgcolor = this.properties.color;
+}
+
+
+LGraphConstColor.prototype.onExecute = function()
+{
+    //this.processNodePath();
+    //this.bgcolor = this.properties.color;
+}
+
+//LGraphConstColor.prototype.processNodePath = function()
+//{
+//    var input = {};
+//    this.insertIntoPath(input);
+//    this.node_path[0] = input;
+//
+//}
+
+LGraphConstColor.prototype.processInputCode = function(scope)
+{
+    this.codes[0] = this.shader_piece.getCode(
+        { out_var:"vec4_"+this.id,
+            a:LiteGraph.hexToColor(this.properties["color"]),
+            is_global:this.properties.is_global,
+            scope:scope,
+            order:this.order
+        }); // need to check scope
+
+}
+
+LGraphConstColor.prototype.callbackIsGlobal = function(  )
+{
+    this.options.global_name.hidden = !this.properties.is_global
+    this.setGlobalColor();
+    if(this.id in this.graph.globals)
+        delete this.graph.globals[this.id];
+    else{
+        this.graph.globals[this.id] = {name:"vec4_"+this.id, value: this.properties , getValue:function(){return LiteGraph.hexToColor(this.value["color"], true)}};
+    }
+
+
+}
+
+LiteGraph.registerNodeType("constants/"+LGraphConstColor.title, LGraphConstColor);
+
+//Constant
+function LGraphConstant()
+{
+    this.addShaderOutput("value","float", {float:1});
+    this.properties = { value:1.0 };
+    this.options =  this.options || {};
+    this.options.is_global = {hidden:false};
+
+    this.editable = { property:"value", type:"float" };
+    this.shader_piece = new PConstant("float"); // hardcoded for testing
+}
+
+LGraphConstant.title = "Number";
+LGraphConstant.desc = "Constant value";
+
+
+LGraphConstant.prototype.setValue = function(v)
+{
+    if( typeof(v) == "string") v = parseFloat(v);
+    this.properties["value"] = v;
+    this.setDirtyCanvas(true);
+};
+
+LGraphConstant.prototype.onExecute = function()
+{
+//    this.processNodePath();
+
+    this.setOutputData(0, parseFloat( this.properties["value"] ) );
+}
+
+//LGraphConstant.prototype.processNodePath = function()
+//{
+//    var input = {};
+//    this.insertIntoPath(input);
+//    this.node_path[0] = input;
+//}
+
+LGraphConstant.prototype.processInputCode = function(scope)
+{
+    this.codes[0] = this.shader_piece.getCode(
+        { out_var:"float_"+this.id,
+            a:this.properties["value"].toFixed(3),
+            is_global:this.properties.is_global,
+            scope:scope,
+            order:this.order
+        }); // need to check scope
+
+}
+
+LGraphConstant.prototype.onDrawBackground = function(ctx)
+{
+    //show the current value
+    this.outputs[0].label = this.properties["value"].toFixed(3);
+}
+
+LGraphConstant.prototype.onWidget = function(e,widget)
+{
+    if(widget.name == "value")
+        this.setValue(widget.value);
+}
+
+LGraphConstant.prototype.callbackIsGlobal = function(  )
+{
+    this.options.global_name.hidden = !this.properties.is_global;
+    this.setGlobalColor();
+    if(this.id in this.graph.globals)
+        delete this.graph.globals[this.id];
+    else{
+        this.graph.globals[this.id] = {name:"float_"+this.id, value: this.properties , getValue:function(){return this.value.value}};
+    }
+
+
+}
+
+LiteGraph.registerNodeType("constants/"+LGraphConstant.title, LGraphConstant);
+
+//Constant
+function LGraphFrameTime()
+{
+    this.addShaderOutput("time","float", {float:1});
+
+    this.shader_piece = PFrameTime;
+}
+
+LGraphFrameTime.title = "FrameTime";
+LGraphFrameTime.desc = "Time between frames";
+
+
+LGraphFrameTime.prototype.onExecute = function()
+{
+//    this.processNodePath();
+}
+//
+//LGraphFrameTime.prototype.processNodePath = function()
+//{
+//    var input = {};
+//    this.insertIntoPath(input);
+//    this.node_path[0] = input;
+//}
+
+LGraphFrameTime.prototype.processInputCode = function(scope)
+{
+    this.codes[0] = this.shader_piece.getCode({order:this.order, scope:scope}); // need to check scope
+}
+
+LiteGraph.registerNodeType("constants/"+LGraphFrameTime.title , LGraphFrameTime);
+
+//Constant
+function LGraphTime()
+{
+    this.addShaderOutput("time","float", {float:1});
+
+    this.shader_piece = PTime; // hardcoded for testing
+}
+
+LGraphTime.title = "Time";
+LGraphTime.desc = "Time since execution started";
+
+
+LGraphTime.prototype.onExecute = function()
+{
+//    this.processNodePath();
+}
+//
+//LGraphTime.prototype.processNodePath = function()
+//{
+//    var input = {};
+//    this.insertIntoPath(input);
+//    this.node_path[0] = input;
+//}
+
+LGraphTime.prototype.processInputCode = function(scope)
+{
+    this.codes[0] = this.shader_piece.getCode({order:this.order, scope:scope}); // need to check scope
+}
+
+LiteGraph.registerNodeType("constants/"+LGraphTime.title , LGraphTime);
+
+//Constant
+function LGraphConstVec2()
+{
+    this.addShaderOutput("value","vec2", {vec2:1});
+    this.properties = { v1:1.0,
+                        v2:1.0 };
+    this.options =  this.options || {};
+    this.options.is_global = {hidden:false};
+    //this.editable = { property:"value", type:"vec2" };
+    this.size = [115,20];
+    this.shader_piece = new PConstant("vec2"); // hardcoded for testing
+}
+
+LGraphConstVec2.title = "ConstVec2";
+LGraphConstVec2.desc = "Constant vector2";
+
+// repeated function should refactor
+LGraphConstVec2.prototype.setFloatValue = function(old_value,new_value) {
+    if( typeof(new_value) == "string") new_value = parseFloat(new_value);
+    old_value = new_value;
+}
+
+LGraphConstVec2.prototype.setValue = function(v1,v2)
+{
+    this.setFloatValue(this.properties["v1"],v1);
+    this.setFloatValue(this.properties["v2"],v2);
+    this.setDirtyCanvas(true);
+};
+
+LGraphConstVec2.prototype.onExecute = function()
+{
+    //    this.processNodePath();
+}
+//
+//LGraphConstVec2.prototype.processNodePath = function()
+//{
+//    var input = {};
+//    this.insertIntoPath(input);
+//    this.node_path[0] = input;
+//}
+
+LGraphConstVec2.prototype.processInputCode = function(scope)
+{
+    this.codes[0] = this.shader_piece.getCode(
+        { out_var:"vec2_"+this.id,
+            is_global:this.properties.is_global,
+        a:this.valueToString(),
+        scope:scope,
+        order:this.order
+    });
+}
+
+LGraphConstVec2.prototype.onDrawBackground = function(ctx)
+{
+    //show the current value
+    this.outputs[0].label = this.valueToString();
+}
+
+LGraphConstVec2.prototype.valueToString = function()
+{
+    return "vec2("+this.properties["v1"].toFixed(3)+","+this.properties["v2"].toFixed(3)+")";
+}
+
+
+LGraphConstVec2.prototype.callbackIsGlobal = function(  )
+{
+    this.options.global_name.hidden = !this.properties.is_global;
+    this.setGlobalColor();
+    if(this.id in this.graph.globals)
+        delete this.graph.globals[this.id];
+    else{
+        this.graph.globals[this.id] = {name:"vec2_"+this.id, value: this.properties , getValue:function(){return [this.value.v1,this.value.v2]}};
+    }
+
+
+}
+
+LiteGraph.registerNodeType("constants/"+LGraphConstVec2.title, LGraphConstVec2);
+
+//Constant
+function LGraphConstVec3()
+{
+    this.addShaderOutput("value","vec3", {vec3:1});
+    this.properties = { v1:1.0,
+                        v2:1.0,
+                        v3:1.0};
+    this.options =  this.options || {};
+    this.options.is_global = {hidden:false};
+    this.editable = { property:"value", type:"vec3" };
+    this.size = [147,20];
+    this.shader_piece = new PConstant("vec3"); // hardcoded for testing
+}
+
+LGraphConstVec3.title = "ConstVec3";
+LGraphConstVec3.desc = "Constant vector3";
+
+// repeated function should refactor
+LGraphConstVec3.prototype.setFloatValue = function(old_value,new_value) {
+    if( typeof(new_value) == "string") new_value = parseFloat(new_value);
+    old_value = new_value;
+}
+
+LGraphConstVec3.prototype.setValue = function(v1,v2,v3)
+{
+    this.setFloatValue(this.properties["v1"],v1);
+    this.setFloatValue(this.properties["v2"],v2);
+    this.setFloatValue(this.properties["v3"],v3);
+    this.setDirtyCanvas(true);
+};
+
+LGraphConstVec3.prototype.onExecute = function()
+{
+    //this.processNodePath();
+}
+
+//LGraphConstVec3.prototype.processNodePath = function()
+//{
+//    var input = {};
+//    this.insertIntoPath(input);
+//    this.node_path[0] = input;
+//
+//}
+
+LGraphConstVec3.prototype.processInputCode = function(scope)
+{
+    this.codes[0] = this.shader_piece.getCode(
+        { out_var:"vec3_"+this.id,
+            is_global:this.properties.is_global,
+        a:this.valueToString(),
+        scope:scope,
+        order:this.order
+        });
+}
+
+LGraphConstVec3.prototype.onDrawBackground = function(ctx)
+{
+    //show the current value
+    this.outputs[0].label = this.valueToString();
+}
+
+LGraphConstVec3.prototype.valueToString = function()
+{
+    return "vec3("+this.properties["v1"].toFixed(3)+","+this.properties["v2"].toFixed(3)+","+this.properties["v3"].toFixed(3)+")";
+}
+
+LGraphConstVec3.prototype.callbackIsGlobal = function(  )
+{
+    this.options.global_name.hidden = !this.properties.is_global;
+    this.setGlobalColor();
+    if(this.id in this.graph.globals)
+        delete this.graph.globals[this.id];
+    else{
+        this.graph.globals[this.id] = {name:"vec3_"+this.id, value: this.properties , getValue:function(){return [this.value.v1,this.value.v2,this.value.v3]}};
+    }
+
+
+}
+
+LiteGraph.registerNodeType("constants/"+LGraphConstVec3.title, LGraphConstVec3);
+
+//Constant
+function LGraphConstVec4()
+{
+    this.addShaderOutput("value","vec4", {vec4:1});
+    this.properties = { v1:1.0,
+                        v2:1.0,
+                        v3:1.0,
+                        v4:1.0};
+    this.options =  this.options || {};
+    this.options.is_global = {hidden:false};
+
+    this.editable = { property:"value", type:"vec4" };
+
+    this.shader_piece = new PConstant("vec4");
+    this.size = [181,20];
+}
+
+LGraphConstVec4.title = "ConstVec4";
+LGraphConstVec4.desc = "Constant vector4";
+
+
+// repeated function should refactor
+LGraphConstVec4.prototype.setFloatValue = function(old_value,new_value) {
+    if( typeof(new_value) == "string") new_value = parseFloat(new_value);
+    old_value = new_value;
+}
+
+LGraphConstVec4.prototype.setValue = function(v1,v2,v3,v4)
+{
+    this.setFloatValue(this.properties["v1"],v1);
+    this.setFloatValue(this.properties["v2"],v2);
+    this.setFloatValue(this.properties["v3"],v3);
+    this.setFloatValue(this.properties["v4"],v4);
+    this.setDirtyCanvas(true);
+};
+
+//LGraphConstVec4.prototype.processNodePath = function()
+//{
+//    var input = {};
+//    this.insertIntoPath(input);
+//    this.node_path[0] = input;
+//}
+
+LGraphConstVec4.prototype.processInputCode = function(scope)
+{
+    this.codes[0] = this.shader_piece.getCode(
+        { out_var:"vec4_"+this.id,
+        is_global:this.properties.is_global,
+        a:this.valueToString(),
+        scope:scope,
+        order:this.order
+    });
+
+}
+
+LGraphConstVec4.prototype.onExecute = function()
+{
+    this.processNodePath();
+}
+
+LGraphConstVec4.prototype.onDrawBackground = function(ctx)
+{
+    //show the current value
+    this.outputs[0].label = this.valueToString();
+}
+
+LGraphConstVec4.prototype.valueToString = function()
+{
+    return "vec4("+this.properties["v1"].toFixed(3)+","+this.properties["v2"].toFixed(3)+","+this.properties["v3"].toFixed(3)+","+this.properties["v4"].toFixed(3)+")";
+}
+
+LGraphConstVec4.prototype.callbackIsGlobal = function(  )
+{
+
+    this.options.global_name.hidden = !this.properties.is_global;
+
+    this.setGlobalColor();
+    if(this.id in this.graph.globals)
+        delete this.graph.globals[this.id];
+    else{
+        this.graph.globals[this.id] = {name:"vec4_"+this.id, value: this.properties , getValue:function(){return [this.value.v1,this.value.v2,this.value.v3,this.value.v4]}};
+    }
+
+
+}
+
+
+LiteGraph.registerNodeType("constants/"+LGraphConstVec4.title, LGraphConstVec4);
+
+//UVS
+function LGraphCamToPixelWS()
+{
+    this.addShaderOutput("Camera To Pixel","vec3", {vec3:1});
+
+
+    this.shader_piece = PCameraToPixelWS; // hardcoded for testing
+}
+
+LGraphCamToPixelWS.title = "CameraToPixelWS";
+LGraphCamToPixelWS.desc = "The vector from camera to pixel";
+
+LGraphCamToPixelWS.prototype.onExecute = function()
+{
+
+}
+
+LGraphCamToPixelWS.prototype.processInputCode = function(scope)
+{
+    this.codes[0] = this.shader_piece.getCode({order:this.order,
+        scope:scope
+    }); // I need to check texture id
+}
+
+LiteGraph.registerNodeType("coordinates/"+ LGraphCamToPixelWS.title , LGraphCamToPixelWS);
+
+function LGraphDepth()
+{
+    this.addShaderOutput("float","float", {float:1});
+
+    this.shader_piece = PDepth; // hardcoded for testing
+}
+
+LGraphDepth.title = "Depth";
+LGraphDepth.desc = "Depth of the pixel";
+
+LGraphDepth.prototype.onExecute = function()
+{
+    //this.processNodePath();
+}
+
+//LGraphDepth.prototype.processNodePath = function()
+//{
+//    var input = {};
+//    this.insertIntoPath(input);
+//    this.node_path[0] = input;
+//}
+
+LGraphDepth.prototype.processInputCode = function()
+{
+    this.codes[0] = this.shader_piece.getCode({order:this.order}); // I need to check texture id
+}
+
+LiteGraph.registerNodeType("coordinates/"+LGraphDepth.title, LGraphDepth);
+
+//UVS
+function LGraphPixelNormalWS()
+{
+    this.addShaderOutput("Pixel Normal","vec3", {vec3:1});
+
+
+    this.shader_piece = PPixelNormalWS; // hardcoded for testing
+}
+
+LGraphPixelNormalWS.title = "PixelNormalWS";
+LGraphPixelNormalWS.desc = "The normal in world space";
+
+LGraphPixelNormalWS.prototype.onExecute = function()
+{
+
+}
+
+LGraphPixelNormalWS.prototype.processInputCode = function(scope)
+{
+    this.codes[0] = this.shader_piece.getCode({order:this.order,
+        scope:scope
+    }); // I need to check texture id
+}
+
+LiteGraph.registerNodeType("coordinates/"+LGraphPixelNormalWS.title, LGraphPixelNormalWS);
+
+//UVS
+function LGraphUVs()
+{
+    this.addShaderOutput("UVs","vec2", {vec2:1});
+
+    this.properties = { UTiling:1.0,
+                        VTiling:1.0 };
+    this.options =  this.options || {};
+    this.options = {    UTiling:{ step:0.01},
+                        VTiling:{step:0.01}
+    };
+    this.shader_piece = PUVs; // hardcoded for testing
+}
+
+LGraphUVs.title = "TextureCoords";
+LGraphUVs.desc = "Texture coordinates";
+
+LGraphUVs.prototype.onExecute = function()
+{
+    //this.processNodePath();
+}
+
+//LGraphUVs.prototype.processNodePath = function()
+//{
+//    var input = {};
+//    this.insertIntoPath(input);
+//    this.node_path[0] = input;
+//}
+
+LGraphUVs.prototype.processInputCode = function(scope)
+{
+    this.codes[0] = this.shader_piece.getCode({order:this.order,
+                                                utiling:this.properties.UTiling.toFixed(3),
+                                                vtiling:this.properties.VTiling.toFixed(3),
+                                                out_var:"uvs_"+this.id,
+                                                scope:scope
+                                                }); // I need to check texture id
+}
+
+LGraphUVs.prototype.setFloatValue = function(old_value,new_value) {
+    if( typeof(new_value) == "string") new_value = parseFloat(new_value);
+    old_value = new_value;
+}
+
+LGraphUVs.prototype.setValue = function(v1,v2)
+{
+    this.setFloatValue(this.properties["UTiling"],v1);
+    this.setFloatValue(this.properties["VTiling"],v2);
+};
+
+LiteGraph.registerNodeType("coordinates/"+LGraphUVs.title , LGraphUVs);
+
+function LGraphVertexPosWS()
+{
+    this.addShaderOutput("vec3","vec3", {vec3:1});
+
+    this.shader_piece = PVertexPosWS; // hardcoded for testing
+}
+
+LGraphVertexPosWS.title = "VertexPositionWS";
+LGraphVertexPosWS.desc = "Vertex position in WS";
+
+LGraphVertexPosWS.prototype.onExecute = function()
+{
+    //this.processNodePath();
+}
+
+//LGraphVertexPosWS.prototype.processNodePath = function()
+//{
+//    var input = {};
+//    this.insertIntoPath(input);
+//    this.node_path[0] = input;
+//}
+
+LGraphVertexPosWS.prototype.processInputCode = function()
+{
+    this.codes[0] = this.shader_piece.getCode({order:this.order}); // I need to check texture id
+}
+
+LiteGraph.registerNodeType("coordinates/"+LGraphVertexPosWS.title, LGraphVertexPosWS);
+
+/**
+ * Created by vik on 21/01/2015.
+ */
+
+
+function LGraphShader()
+{
+    this.uninstantiable = true;
+    this.clonable = false;
+    this.addShaderInput("albedo","vec3", {vec3:1, vec4:1});
+    this.addShaderInput("normal","vec3", {vec3:1, vec4:1}); // tangent space normal, if written
+    this.addShaderInput("emission","vec3", {vec3:1, vec4:1});
+    this.addShaderInput("specular","float", {float:1}); // specular power in 0..1 range
+    this.addShaderInput("gloss","float", {float:1});
+    this.addShaderInput("alpha","float", {float:1});
+    this.addShaderInput("alpha clip","float", {float:1});
+    this.addShaderInput("refraction","float", {float:1});
+    this.addShaderInput("vertex offset","float", {float:1});
+
+
+    //inputs: ["base color","metallic", "specular", "roughness", "emissive color", "opacity", "opacitiy mask", "normal", "world position offset", "world displacement", "tesselation multiplier", "subsurface color", "ambient occlusion", "refraction"],
+//    this.properties = { color:"#ffffff",
+//                        gloss:4.0,
+//                        displacement_factor:1.0,
+//                        light_dir_x: 1.0,
+//                        light_dir_y: 1.0,
+//                        light_dir_z: 1.0
+//    };
+
+//    this.options = {
+//        gloss:{step:0.01},
+//        displacement_factor:{step:0.01},
+//        light_dir_x:{min:-1, max:1, step:0.01},
+//        light_dir_y:{min:-1, max:1, step:0.01},
+//        light_dir_z:{min:-1, max:1, step:0.01}
+//    };
+
+    this.size = [125,250];
+    this.shader_piece = ShaderConstructor;
+}
+
+LGraphShader.title = "Output";
+LGraphShader.desc = "Output Main Node";
+LGraphShader.skip_list = true; // every graph has one already
+
+
+LGraphShader.prototype.setValue = function(v)
+{
+
+};
+
+LGraphShader.prototype.onExecute = function()
+{
+    this.graph.shader_output = this.generateShader(this.graph.shader_target || EZShaderLib.targets.webgl);
+}
+
+LGraphShader.prototype.onDrawBackground = function(ctx)
+{
+    //show the current value
+    //this.outputs[0].label = this.properties["value"].toFixed(3);
+}
+
+LGraphShader.prototype.onWidget = function(e,widget)
+{
+
+}
+
+LGraphShader.prototype.sortPathByOrder = function (map)
+{
+    var tupleArray = [];
+    for (var key in map) tupleArray.push([key, map[key]]);
+    tupleArray.sort(function (a, b) { return a[1].order - b[1].order });
+    return tupleArray;
+}
+
+LGraphShader.prototype.getFullCode = function(slot, scope, modifier) {
+    CodePiece.ORDER_MODIFIER = modifier;
+    var path = this.getInputNodePath(slot);
+    var sorted_map = this.sortPathByOrder(path);
+    for(var i = 0; i < sorted_map.length; ++i){
+        var node = sorted_map[i][1];
+        if (node != this)
+            node.processInputCode(scope);
+    }
+    var code = this.getInputCode(slot) || EZShaderLib.EMPTY_CODE; // 0 it's the color
+    return this.convertCode(slot, code);
+}
+
+// a node can be connected here before its own type is known, so the type may not be the one of the input
+LGraphShader.prototype.convertCode = function(slot, code) {
+    var name = code.getOutputVar();
+    if(!name)
+        return code;
+    var type = this.getConnectedType(slot);
+    var is_vector = this.inputs[slot].type == "vec3";
+    var converted = name;
+    if(is_vector && type == "float")
+        converted = "vec3("+name+")";
+    else if(is_vector && type == "vec2")
+        converted = "vec3("+name+", 0.0)";
+    else if(!is_vector && type != "float")
+        converted = name+".x";
+    if(converted == name)
+        return code;
+    code = code.clone();
+    code.output_var = converted;
+    return code;
+}
+
+/**
+ * Writes the shader of the graph
+ * @method generateShader
+ * @param {Object} target one of EZShaderLib.targets
+ * @return {Object} vertex_code, fragment_code, globals and samplers: [{uniform, name, cube}]
+ */
+LGraphShader.prototype.generateShader = function(target)
+{
+    var that = this;
+    return EZShaderLib.withTarget(target, function(){ return that.assembleShader(); });
+}
+
+LGraphShader.prototype.assembleShader = function() {
+
+    var color_code = this.getFullCode(0, CodePiece.FRAGMENT, 0);
+    var normal_code = this.getFullCode(1, CodePiece.FRAGMENT, 1000);
+    if(normal_code.getOutputVar()) normal_code.fragment.setBody("normal = normalize("+normal_code.getOutputVar()+".xyz);\n", -5);
+    var emission_code = this.getFullCode(2, CodePiece.FRAGMENT,0);
+    var specular_code = this.getFullCode(3, CodePiece.FRAGMENT,0);
+    var gloss_code = this.getFullCode(4, CodePiece.FRAGMENT,0);
+    var alpha_code = this.getFullCode(5, CodePiece.FRAGMENT,0);
+    var alphaclip_code = this.getFullCode(6, CodePiece.FRAGMENT,0);
+    var refraction_code = this.getFullCode(7, CodePiece.FRAGMENT,0);
+    var world_offset_code = this.getFullCode(8, CodePiece.VERTEX,0);
+
+
+
+    var shader = this.shader_piece.createShader(this.graph.scene_properties ,color_code,normal_code,emission_code,specular_code,gloss_code,alpha_code,alphaclip_code,refraction_code, world_offset_code);
+
+    shader.globals = this.graph.globals;
+
+    // the textures that are really used
+    var uniforms = EZShaderLib.getUniforms(shader);
+    var samplers = {u_cube_default_texture: {uniform: "u_cube_default_texture", name: "cube_default", cube: true}};
+    this.graph._nodes.forEach(function(node){
+        if(!node.getTextureUniform)
+            return;
+        var uniform = node.getTextureUniform();
+        if(uniforms[uniform])
+            samplers[uniform] = {uniform: uniform, name: node.properties.name, cube: node.is_cube};
+    });
+    shader.samplers = Object.keys(samplers).map(function(uniform){ return samplers[uniform]; });
+    return shader;
+}
+
+LiteGraph.registerNodeType("core/"+ LGraphShader.title ,LGraphShader);
+
+//Constant
+function LGraphCompsToVec()
+{
+    this.output_array_types = [ "" , "float","vec2", "vec3" , "vec4"];
+    this.addShaderOutput("result","");
+    this.addShaderInput("x","", {float:1});
+    this.addShaderInput("y","", {float:1});
+    this.addShaderInput("z","", {float:1});
+    this.addShaderInput("v","", {float:1});
+
+    this.shader_piece = new PConstant("vec4");
+
+}
+
+LGraphCompsToVec.title = "CompsToVec";
+LGraphCompsToVec.desc = "Components To Vector";
+
+
+LGraphCompsToVec.prototype.onExecute = function()
+{
+    //this.processNodePath();
+}
+
+//LGraphCompsToVec.prototype.processNodePath = function()
+//{
+//    var input1 = this.getInputNodePath(0);
+//    var input2 = this.getInputNodePath(1);
+//    var input3 = this.getInputNodePath(2);
+//    var input4 = this.getInputNodePath(3);
+//
+//    this.mergePaths(input1,input2);
+//    this.mergePaths(input1,input3);
+//    this.mergePaths(input1,input4);
+//    this.insertIntoPath(input1);
+//
+//
+//    this.node_path[0] = input1;
+//
+//
+//}
+
+// size of the vector, up to the last connected input
+LGraphCompsToVec.prototype.getSize = function()
+{
+    for(var i = this.inputs.length - 1; i >= 0; i--)
+        if(this.inputs[i].link != null)
+            return i + 1;
+    return 0;
+}
+
+LGraphCompsToVec.prototype.processInputCode = function(scope)
+{
+    var size = this.getSize();
+    var type = size < 2 ? "float" : "vec"+size;
+    var codes = [];
+    var vars = [];
+    for(var i = 0; i < Math.max(size, 1); i++){
+        codes[i] = this.getInputCode(i) || EZShaderLib.EMPTY_CODE;
+        vars[i] = codes[i].getOutputVar() || "0.0"; // the gaps are filled with 0
+    }
+
+    this.shader_piece.setType(type);
+    var output_code = this.codes[0] = this.shader_piece.getCode(
+        { out_var:type+"_"+this.id,
+            a:type+"("+vars.join(",")+")",
+            scope:scope,
+            order:this.order
+        });
+    for(var i = 0; i < codes.length; i++)
+        output_code.merge(codes[i]);
+}
+
+// the output type depends on the connected inputs
+LGraphCompsToVec.prototype.updateOutputType = function()
+{
+    this.outputs[0].types = {};
+    this.outputs[0].types[this.output_array_types[this.getSize()]] = 1;
+}
+
+LGraphCompsToVec.prototype.onInputDisconnect = LGraphCompsToVec.prototype.updateOutputType;
+LGraphCompsToVec.prototype.onInputConnect = LGraphCompsToVec.prototype.updateOutputType;
+
+
+
+LiteGraph.registerNodeType("coordinates/"+LGraphCompsToVec.title , LGraphCompsToVec);
+
+function LGraphTexture()
+{
+    this.addShaderOutput("Texture","Texture",{Texture:1});
+    this.addShaderOutput("Color","vec4", {vec4:1});
+    this.addShaderOutput("R","float", {float:1});
+    this.addShaderOutput("G","float", {float:1});
+    this.addShaderOutput("B","float", {float:1});
+    this.addShaderOutput("A","float", {float:1});
+    this.addShaderInput("UVs","vec2", {vec2:1});
+
+    // properties for for dat gui
+    this.properties =  this.properties || {};
+    this.properties.name = "";
+    this.properties.texture_url = "";
+    this.properties.texture_type = "Color";
+    this.properties.normal_map_type = "Tangent space";
+
+
+    this.options =  this.options || {};
+    this.options.is_global = {hidden:false};
+    this.options.texture_url = {hidden:1};
+    var that = this;
+    this.options.texture_type = {multichoice:[ 'Color', 'Normal map'], reloadonchange:1,
+                                 callback: "toggleNormalMap"};
+    this.options.normal_map_type = {multichoice:[ 'Tangent space', 'Model space', 'Bump map' ], hidden:1};
+
+
+    //this.size = [LGraphTexture.image_preview_size, LGraphTexture.image_preview_size];
+    this.size = [170,165];
+    this.shader_piece = PTextureSample; // hardcoded for testing
+    this.uvs_piece = PUVs;
+}
+
+LGraphTexture.title = "TextureSample";
+LGraphTexture.desc = "textureSample";
+LGraphTexture.widgets_info = {"name": { widget:"texture"} };
+
+LGraphTexture.image_preview_size = 256;
+
+// Where the images come from. The page replaces it, so the nodes do not depend on any renderer:
+//   load(name, url, is_cube)       asks for an image, it does nothing if it is already loaded
+//   loadFile(name, file, is_cube)  the same with a file dropped on a node
+//   getImage(name)                 the image to draw in the node, or null while it is not ready
+LiteGraph.shader_textures = {
+    load: function(name, url, is_cube){},
+    loadFile: function(name, file, is_cube){},
+    getImage: function(name){ return null; }
+};
+
+LGraphTexture.prototype.toggleNormalMap = function () {
+    if(this.properties.texture_type == "Normal map") {
+        this.options.normal_map_type.hidden = 0;
+    } else  {
+        this.options.normal_map_type.hidden = 1;
+    }
+}
+
+
+LGraphTexture.prototype.is_cube = false;
+
+LGraphTexture.prototype.onDropFile = function(file)
+{
+    this.properties.name = LiteGraph.removeExtension(file.name);
+    this.properties.texture_url = ""; // the image is only in the page
+    LiteGraph.shader_textures.loadFile(this.properties.name, file, this.is_cube);
+    LiteGraph.dispatchEvent("contentChange", null, null);
+}
+
+LGraphTexture.prototype.getExtraMenuOptions = function(graphcanvas)
+{
+    var that = this;
+    if(!this.properties.name || this.properties.texture_url) // only for the dropped images
+        return;
+    return [ {content:"Clear", callback:
+        function() {
+            that.properties.name = "";
+            that.properties.texture_url = "";
+            LiteGraph.dispatchEvent("contentChange", null, null);
+        }
+    }];
+}
+
+LGraphTexture.prototype.onExecute = function()
+{
+    if(this.properties.name)
+        LiteGraph.shader_textures.load(this.properties.name, this.properties.texture_url, this.is_cube);
+}
+
+LGraphTexture.prototype.onDrawBackground = function(ctx)
+{
+    if( this.flags.collapsed || this.size[1] <= 20 )
+        return;
+
+    var image = this.properties.name && LiteGraph.shader_textures.getImage(this.properties.name);
+    if(image)
+        ctx.drawImage(image, this.size[1]* 0.05, this.size[1]* 0.15, this.size[0]* 0.75, this.size[1]* 0.75);
+}
+
+// name of the uniform with the texture
+LGraphTexture.prototype.getTextureUniform = function()
+{
+    return "u_" + (this.properties.name ? this.properties.name : "default_name") + "_texture";
+}
+
+LGraphTexture.prototype.processInputCode = function(scope)
+{
+
+//    if(this.properties.texture_type == "Normal map") {
+//        if (!this.properties.hasOwnProperty("normal_map_type"))
+//            this.properties.normal_map_type = "Tangent space";
+//    } else
+//        delete this.properties.normal_map_type;
+
+
+
+    var input_code = this.getInputCode(0) || this.onGetNullCode(0);
+    var texture_type = 0;
+    if(this.properties.texture_type == "Normal map"  ){
+        if(this.properties.normal_map_type == "Tangent space")
+            texture_type =  EZShaderLib.TANGENT_MAP;
+        else if(this.properties.normal_map_type == "Model space")
+            texture_type = EZShaderLib.NORMAL_MAP;
+        else if(this.properties.normal_map_type == "Bump map")
+            texture_type = EZShaderLib.BUMP_MAP;
+    }
+    else
+        texture_type = EZShaderLib.COLOR_MAP;
+
+
+    if(input_code){
+        var texture_name = this.getTextureUniform();
+        var color_output = this.codes[1] = this.shader_piece.getCode(
+            {   out_var:"color_"+this.id,
+                input:input_code.getOutputVar(),
+                texture_id:texture_name,
+                texture_type:texture_type,
+                scope:scope,
+                order:this.order
+            });
+
+        color_output.merge(input_code);
+        var r_chan = color_output.clone();
+        r_chan.output_var = color_output.getOutputVar()+".r";
+        this.codes[2] = r_chan;
+        var g_chan = color_output.clone();
+        g_chan.output_var = color_output.getOutputVar()+".g";
+        this.codes[3] = g_chan;
+        var b_chan = color_output.clone();
+        b_chan.output_var = color_output.getOutputVar()+".b";
+        this.codes[4] = b_chan;
+        var a_chan = color_output.clone();
+        a_chan.output_var = color_output.getOutputVar()+".a";
+        this.codes[5] = a_chan;
+//        this.codes[3]
+//        this.codes[4]
+//        this.codes[5]
+    } else {
+        this.codes[0] = EZShaderLib.EMPTY_CODE;
+        this.codes[1] = EZShaderLib.EMPTY_CODE;
+        this.codes[2] = EZShaderLib.EMPTY_CODE;
+        this.codes[3] = EZShaderLib.EMPTY_CODE;
+        this.codes[4] = EZShaderLib.EMPTY_CODE;
+        this.codes[5] = EZShaderLib.EMPTY_CODE;
+    }
+
+}
+
+LGraphTexture.prototype.onGetNullCode = function(slot)
+{
+    if(slot == 0) {
+        var code = this.uvs_piece.getCode( {order:this.order-1});
+        return code;
+    }
+
+}
+
+
+LiteGraph.registerNodeType("texture/"+LGraphTexture.title, LGraphTexture );
+window.LGraphTexture = LGraphTexture;
+
+function LGraphCubemap()
+{
+    this.addShaderOutput("Cubemap","Cubemap");
+    this.addShaderOutput("Color","vec4", {vec4:1});
+    this.addShaderInput("vec3","vec3", {vec3:1});
+    this.properties =  this.properties || {};
+    this.properties.name = "";
+
+    this.properties =  this.properties || {};
+    this.properties.name = "";
+    this.properties.texture_url = "";
+    this.options =  this.options || {};
+    this.options.is_global = {hidden:false};
+    this.options = {    texture_url:{hidden:1}};
+
+
+
+    this.size = [LGraphTexture.image_preview_size, LGraphTexture.image_preview_size];
+
+    this.shader_piece = PTextureSampleCube; // hardcoded for testing
+    this.vector_piece = new PReflected();
+    this.size = [170,165];
+}
+
+LGraphCubemap.title = "TextureSampleCube";
+LGraphCubemap.desc = "textureSampleCube";
+
+LGraphCubemap.prototype.is_cube = true;
+LGraphCubemap.prototype.onDropFile = LGraphTexture.prototype.onDropFile;
+LGraphCubemap.prototype.onExecute = LGraphTexture.prototype.onExecute;
+LGraphCubemap.prototype.getTextureUniform = LGraphTexture.prototype.getTextureUniform;
+
+LGraphCubemap.prototype.processInputCode = function(scope)
+{
+    var input_code = this.getInputCode(0) || this.onGetNullCode(0); // get input in link 0
+    if(input_code){
+        var texture_name = this.getTextureUniform();
+        var color_code = this.codes[1] = this.shader_piece.getCode(
+            {   out_var:"color_"+this.id,
+                input:input_code.getOutputVar(),
+                texture_id:texture_name,
+                scope:scope,
+                order:this.order
+            });
+        color_code.merge(input_code);
+
+    } else {
+        this.codes[0] = EZShaderLib.EMPTY_CODE;
+        this.codes[1] = EZShaderLib.EMPTY_CODE;
+    }
+
+}
+
+LGraphCubemap.prototype.onGetNullCode = function(slot)
+{
+    if(slot == 0){
+        var code = this.vector_piece.getCode({order:this.order-1});
+        return code;
+    }
+}
+
+LiteGraph.registerNodeType("texture/"+LGraphCubemap.title, LGraphCubemap );
+window.LGraphCubemap = LGraphCubemap;
+
+//Constant
+function LGraphVecToComps()
+{
+    this.addShaderInput("vec","", {vec4:1,vec3:1,vec2:1});
+    this.addShaderOutput("x","", {float:1});
+    this.addShaderOutput("y","", {float:1});
+    this.addShaderOutput("z","", {float:1});
+    this.addShaderOutput("v","", {float:1});
+
+}
+
+LGraphVecToComps.title = "VecToComps";
+LGraphVecToComps.desc = "Vector To Components";
+
+
+LGraphVecToComps.prototype.onExecute = function()
+{
+    //this.processNodePath();
+}
+
+//LGraphVecToComps.prototype.processNodePath = function()
+//{
+//    var input = this.getInputNodePath(0);
+//
+//    this.insertIntoPath(input);
+//
+//    this.node_path[0] = input;
+//    this.node_path[1] = input;
+//    this.node_path[2] = input;
+//    this.node_path[3] = input;
+//
+//
+//
+//}
+
+LGraphVecToComps.prototype.processInputCode = function(scope)
+{
+    this.codes = []; // without its inputs the node has no code
+    var input_code = this.getInputCode(0);
+
+    if(input_code){
+        var x_chan = input_code.clone();
+        x_chan.output_var = input_code.getOutputVar()+".x";
+        this.codes[0] = x_chan;
+        var y_chan = input_code.clone();
+        y_chan.output_var = input_code.getOutputVar()+".y";
+        this.codes[1] = y_chan;
+        var z_chan = input_code.clone();
+        z_chan.output_var = input_code.getOutputVar()+".z";
+        this.codes[2] = z_chan;
+        var v_chan = input_code.clone();
+        v_chan.output_var = input_code.getOutputVar()+".w";
+        this.codes[3] = v_chan;
+    }
+}
+LiteGraph.registerNodeType("coordinates/"+LGraphVecToComps.title , LGraphVecToComps);
+
+//Constant
+function LGraphVecToVec()
+{
+    this.addShaderInput("vec","", null, {types_list: {float:1, vec3:1, vec4:1, vec2:1},  use_t:1});
+    this.addShaderOutput("number","float", {float:1});
+    this.addShaderOutput("vec2","vec2", {vec2:1});
+    this.addShaderOutput("vec3","vec3",  {vec3:1});
+    this.addShaderOutput("vec4","vec4", {vec4:1});
+
+    this.shader_piece = new PVecToVec();
+
+}
+
+LGraphVecToVec.title = "VecToVec";
+LGraphVecToVec.desc = "VectorX To VectorY";
+
+
+LGraphVecToVec.prototype.onExecute = function()
+{
+    //this.processNodePath();
+}
+//
+//LGraphVecToVec.prototype.processNodePath = function()
+//{
+//    var input1 = this.getInputNodePath(0);
+//
+//
+//    this.insertIntoPath(input1);
+//
+//
+//    this.node_path[0] = input1;
+//    this.node_path[1] = input1;
+//    this.node_path[2] = input1;
+//    this.node_path[3] = input1;
+//
+//
+//}
+
+LGraphVecToVec.prototype.processInputCode = function(scope)
+{
+
+    var v = this.getInputCode(0) || EZShaderLib.EMPTY_CODE;
+
+    var output_code = this.codes[0] = this.shader_piece.getCode(
+        {   out_var:"float_"+this.id,
+            out_type:"float",
+            in_type:this.getInputType(),
+            a: v.getOutputVar() || "0.0",
+            scope:scope,
+            order:this.order
+        });
+    output_code.merge(v);
+
+    output_code = this.codes[1] = this.shader_piece.getCode(
+        {   out_var:"vec2_"+this.id,
+            out_type:"vec2",
+            in_type:this.getInputType(),
+            a: v.getOutputVar() || "0.0",
+            scope:scope,
+            order:this.order
+        });
+    output_code.merge(v);
+
+    output_code = this.codes[2] = this.shader_piece.getCode(
+        {   out_var:"vec3_"+this.id,
+            out_type:"vec3",
+            in_type:this.getInputType(),
+            a: v.getOutputVar() || "0.0",
+            scope:scope,
+            order:this.order
+        });
+    output_code.merge(v);
+
+    output_code = this.codes[3] = this.shader_piece.getCode(
+        {   out_var:"vec4_"+this.id,
+            out_type:"vec4",
+            in_type:this.getInputType(),
+            a: v.getOutputVar() || "0.0",
+            scope:scope,
+            order:this.order
+        });
+    output_code.merge(v);
+
+}
+
+
+LGraphVecToVec.prototype.getInputType = function()
+{
+    var obj = this.T_in_types;
+    var string_type = LiteGraph.getOtputTypeFromMap(obj);
+    return string_type;
+}
+
+LiteGraph.registerNodeType("coordinates/"+LGraphVecToVec.title , LGraphVecToVec);
+
+function LGraphAbs()
+{
+    this._ctor(LGraphAbs.title);
+
+    this.code_name = "abs";
+    this.output_types = null;
+    this.out_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    this.intput_types = null;
+    this.in_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+
+    LGraph1ParamNode.call( this);
+}
+
+LGraphAbs.prototype = Object.create(LGraph1ParamNode);
+LGraphAbs.prototype.constructor = LGraphAbs;
+
+LGraphAbs.title = "Abs";
+LGraphAbs.desc = "Abs of input";
+
+
+LiteGraph.extendClass(LGraphAbs,LGraph1ParamNode);
+LiteGraph.registerNodeType("math/"+LGraphAbs.title, LGraphAbs);
+
+function LGraphCos()
+{
+    this._ctor(LGraphCos.title);
+
+    this.code_name = "cos";
+    this.output_types = null;
+    this.out_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    this.intput_types = null;
+    this.in_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    LGraph1ParamNode.call( this);
+}
+
+LGraphCos.prototype = Object.create(LGraph1ParamNode); // we inherit from Entity
+LGraphCos.prototype.constructor = LGraphCos;
+
+LGraphCos.title = "Cos";
+LGraphCos.desc = "cosine of input";
+
+
+LiteGraph.extendClass(LGraphCos,LGraph1ParamNode);
+LiteGraph.registerNodeType("math/"+LGraphCos.title, LGraphCos);
+
+function LGraphExp()
+{
+    this._ctor(LGraphExp.title);
+
+    this.code_name = "exp2";
+    this.output_types = null;
+    this.out_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    this.intput_types = null;
+    this.in_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    LGraph1ParamNode.call( this);
+}
+
+LGraphExp.prototype = Object.create(LGraph1ParamNode); // we inherit from Entity
+
+LGraphExp.prototype.constructor = LGraphExp;
+
+LGraphExp.title = "Exp2";
+LGraphExp.desc = "Exp of input";
+
+
+LiteGraph.extendClass(LGraphExp,LGraph1ParamNode);
+LiteGraph.registerNodeType("math/"+LGraphExp.title, LGraphExp);
+
+function LGraphFrac()
+{
+    this._ctor(LGraphFrac.title);
+    this.code_name = "fract";
+    this.output_types = null;
+    this.out_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    this.intput_types = null;
+    this.in_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    LGraph1ParamNode.call( this);
+}
+
+LGraphFrac.prototype = Object.create(LGraph1ParamNode); // we inherit from Entity
+LGraphFrac.prototype.constructor = LGraphFrac;
+
+LGraphFrac.title = "Fract";
+LGraphFrac.desc = "fract of input";
+
+
+LiteGraph.extendClass(LGraphFrac,LGraph1ParamNode);
+LiteGraph.registerNodeType("math/"+LGraphFrac.title, LGraphFrac);
+
+function LGraphNormnalize()
+{
+    this._ctor(LGraphNormnalize.title);
+
+    this.code_name = "normalize";
+    this.output_types = null;
+    this.out_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    this.intput_types = null;
+    this.in_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    LGraph1ParamNode.call( this);
+}
+
+LGraphNormnalize.prototype = Object.create(LGraph1ParamNode); // we inherit from Entity
+
+LGraphNormnalize.prototype.constructor = LGraphNormnalize;
+
+LGraphNormnalize.title = "Normalize";
+LGraphNormnalize.desc = "normalize of input";
+
+
+LiteGraph.extendClass(LGraphNormnalize,LGraph1ParamNode);
+LiteGraph.registerNodeType("math/"+LGraphNormnalize.title, LGraphNormnalize);
+
+function LGraphSin()
+{
+    this._ctor(LGraphSin.title);
+
+    this.code_name = "sin";
+    this.output_types = null;
+    this.out_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    this.intput_types = null;
+    this.in_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    LGraph1ParamNode.call( this);
+}
+
+LGraphSin.prototype = Object.create(LGraph1ParamNode); // we inherit from Entity
+
+LGraphSin.prototype.constructor = LGraphSin;
+
+LGraphSin.title = "Sin";
+LGraphSin.desc = "sine of input";
+
+
+LiteGraph.extendClass(LGraphSin,LGraph1ParamNode);
+LiteGraph.registerNodeType("math/"+LGraphSin.title, LGraphSin);
+
+function LGraphOperation()
+{
+    this.output_types = this.output_types || null;
+    this.out_extra_info = this.out_extra_info || {types_list: {float:1},   use_t:1};
+    this.intput_typesA = this.intput_typesA || null;
+    this.in_extra_infoA = this.in_extra_infoA || {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1}
+    this.intput_typesB = this.intput_typesB || null;
+    this.in_extra_infoB = this.in_extra_infoB || {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+//    this.output_types = {vec2:1, float:1, vec3:1,  vec4:1};
+//    this.intput_typesA = {vec2:1, float:1, vec3:1,  vec4:1};
+//    this.intput_typesB = {vec2:1, float:1, vec3:1, vec4:1};
+
+
+    this.number_piece = new PConstant("float"); // hardcoded when the inputs are null
+    this.properties = { A:0.0, B:0.0};
+
+    LGraph2ParamNode.call( this);
+}
+LGraphOperation.prototype = Object.create(LGraph2ParamNode);
+LGraphOperation.prototype.constructor = LGraphOperation;
+
+
+
+LGraphOperation.prototype.infereTypes = function( output_slot, target_slot, node) {
+
+
+    var out_types = node.getTypesFromOutputSlot(output_slot);
+    if( Object.keys(out_types)[0] == "float")
+        return;
+
+    this.connectTemplateSlot();
+
+
+    var input = this.inputs[target_slot];
+    if (input.use_t && Object.keys(this.T_in_types).length === 0) {
+
+        this.T_in_types["float"] = 1; // we hardcode the float as operation always accept float in one of the inputs
+        for (var k in out_types)
+            this.T_in_types[k] = out_types[k];
+        for (var k in out_types)
+            this.T_out_types[k] = out_types[k];
+    }
+
+}
+
+
+LGraphOperation.prototype.onGetNullCode = function(slot, scope)
+{
+    if(slot == 0){
+        var code = this.number_piece.getCode(
+            {
+                out_var:"float_A"+this.id,
+                a:this.properties["A"].toFixed(3),
+                scope:scope,
+                order:this.order-1
+            });
+        return code;
+    } else if(slot == 1){
+        var code = this.number_piece.getCode(
+            {
+                out_var:"float_B"+this.id,
+                a:this.properties["B"].toFixed(3),
+                scope:scope,
+                order:this.order-1
+        });
+        return code;
+    }
+
+}
+
+LGraphOperation.prototype.onDrawBackground = function(ctx)
+{
+    this.inputs[0].label = "A";
+    if(!this.isInputConnected(0))
+        this.inputs[0].label += "="+this.properties["A"].toFixed(3);
+
+    this.inputs[1].label = "B";
+    if(!this.isInputConnected(1))
+        this.inputs[1].label += "="+this.properties["B"].toFixed(3);
+}
+
+
+
+LiteGraph.extendClass(LGraphOperation,LGraph2ParamNode);
+
+function LGraphAddOp()
+{
+    this._ctor(LGraphAddOp.title);
+
+    this.code_name = "add";
+
+    LGraphOperation.call( this);
+}
+LGraphAddOp.prototype = Object.create(LGraphOperation);
+LGraphAddOp.prototype.constructor = LGraphAddOp;
+
+LGraphAddOp.title = "Add";
+LGraphAddOp.desc = "Add the inputs";
+
+
+
+LiteGraph.extendClass(LGraphAddOp,LGraphOperation);
+LiteGraph.registerNodeType("math/"+LGraphAddOp.title, LGraphAddOp);
+
+function LGraphClamp()
+{
+    this._ctor(LGraphClamp.title);
+
+    this.code_name = "clamp";
+    this.output_types = null;
+    this.out_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    this.intput_typesA = null;
+    this.in_extra_infoA = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1}
+    this.intput_typesB = null;
+    this.in_extra_infoB = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    this.intput_typesC = null;
+    this.in_extra_infoC = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+
+
+    this.properties = { min:0.0,
+        max:1.5};
+
+    this.number_piece = new PConstant("float");
+    LGraph3ParamNode.call( this);
+}
+
+LGraphClamp.prototype = Object.create(LGraph3ParamNode); // we inherit from Entity
+LGraphClamp.prototype.constructor = LGraphClamp;
+
+LGraphClamp.title = "Clamp";
+LGraphClamp.desc = "Clamp of input";
+
+
+
+LGraphClamp.prototype.onGetNullCode = function(slot, scope)
+{
+    if(slot == 1){
+        var code = this.number_piece.getCode({
+            out_var:"float_"+this.id+""+ slot,
+            a:this.properties["min"].toFixed(3),
+            scope:scope,
+            order:this.order-1
+        });
+        return code;
+    }
+    else if(slot == 2){
+        var code = this.number_piece.getCode({
+            out_var:"float_"+this.id+""+ slot,
+            a:this.properties["max"].toFixed(3),
+            scope:scope,
+            order:this.order-1
+        });
+        return code;
+    }
+
+    // x is not connected
+    return this.number_piece.getCode({
+        out_var:"float_"+this.id+""+ slot,
+        a:"0.000",
+        scope:scope,
+        order:this.order-1
+    });
+
+}
+
+LGraphClamp.prototype.onDrawBackground = function(ctx)
+{
+    //show the current value
+    this.inputs[0].label = "x";
+
+    this.inputs[1].label = "min";
+    if(!this.isInputConnected(1))
+        this.inputs[1].label += "="+this.properties["min"].toFixed(3);
+    this.inputs[2].label = "max";
+    if(!this.isInputConnected(2))
+        this.inputs[2].label += "="+this.properties["max"].toFixed(3);
+
+}
+
+LGraphClamp.prototype.convertInputs = function(vars)
+{
+    // glsl accepts float limits with any value, otherwise the three need to have the same type
+    if(this.getConnectedType(1) == "float" && this.getConnectedType(2) == "float")
+        return vars;
+    return this.matchInputTypes(vars);
+}
+
+LiteGraph.extendClass(LGraphClamp,LGraph3ParamNode);
+LiteGraph.registerNodeType("math/"+LGraphClamp.title, LGraphClamp);
+
+function LGraphDivOp()
+{
+    this._ctor(LGraphDivOp.title);
+    this.code_name = "div";
+    LGraphOperation.call( this);
+}
+
+
+LGraphDivOp.title = "Div";
+LGraphDivOp.desc = "div the inputs";
+
+
+//LGraphMulDiv.prototype = Object.create(LGraphOperation); // we inherit from Entity
+//LGraphMulDiv.prototype.constructor = LGraphMulDiv;
+LiteGraph.extendClass(LGraphDivOp,LGraphOperation);
+LiteGraph.registerNodeType("math/"+LGraphDivOp.title, LGraphDivOp);
+
+function LGraphDot()
+{
+    this._ctor(LGraphDot.title);
+    this.code_name = "dot";
+    this.output_types = {float:1};
+    this.out_extra_info = {};
+    LGraphOperation.call( this);
+
+
+}
+
+
+LGraphDot.title = "Dot";
+LGraphDot.desc = "Dot product the inputs";
+
+
+// glsl needs both to have the same type
+LGraphDot.prototype.convertInputs = LGraphNode.prototype.matchInputTypes;
+
+LiteGraph.extendClass(LGraphDot,LGraphOperation);
+LiteGraph.registerNodeType("math/"+LGraphDot.title, LGraphDot);
+
+//UVS
+function LGraphFresnel()
+{
+    this.addShaderOutput("result","float", {float:1});
+    this.addShaderInput("normal","vec3", {vec3:1,vec4:1});
+    this.addShaderInput("exp","float", {float:1});
+
+    this.shader_piece = new PFresnel(); // hardcoded for testing
+
+}
+
+LGraphFresnel.title = "Fresnel";
+LGraphFresnel.desc = "Fresnel the input";
+
+
+LGraphFresnel.prototype.onExecute = function()
+{
+    //this.processNodePath();
+}
+
+//LGraphFresnel.prototype.processNodePath = function()
+//{
+//    var input1 = this.getInputNodePath(0);
+//    var input2 = this.getInputNodePath(1);
+//    this.mergePaths(input1,input2);
+//    this.insertIntoPath(input1);
+//    this.node_path[0] = input1;
+//}
+
+
+LGraphFresnel.prototype.processInputCode = function(scope)
+{
+
+    var code_normal = this.getInputCode(0) || EZShaderLib.EMPTY_CODE;
+    var code_exp = this.getInputCode(1) || EZShaderLib.EMPTY_CODE;
+
+    //(out_var, input, dx, dy, scope, out_type)
+
+    var normal = code_normal.getOutputVar();
+    if(normal && this.getConnectedType(0) == "vec4")
+        normal += ".xyz";
+
+    var output_code = this.codes[0] = this.shader_piece.getCode(
+        {
+            out_var:"fresnel_"+this.id,
+            normal:normal,
+            exp:code_exp.getOutputVar(),
+            scope:scope,
+            order:this.order
+        });
+
+    if(code_normal != EZShaderLib.EMPTY_CODE)
+        output_code.merge(code_normal);
+    output_code.merge(code_exp);
+
+
+}
+
+//LGraphFresnel.prototype.onGetNullCode = function(slot, scope)
+//{
+//
+//
+//}
+
+LiteGraph.registerNodeType("math/"+LGraphFresnel.title, LGraphFresnel);
+
+//Constant
+function LGraphIf()
+{
+    this._ctor(LGraphIf.title);
+    this.addShaderOutput("result","", null, {types_list: {float:1, vec3:1, vec4:1, vec2:1},  use_t:1});
+    this.addShaderInput("A","float", {float:1}); // glsl can only compare floats
+    this.addShaderInput("B","float", {float:1});
+    this.addShaderInput("A>B","", null, {types_list: {float:1, vec3:1, vec4:1, vec2:1},  use_t:1});
+    this.addShaderInput("A<B","", null, {types_list: {float:1, vec3:1, vec4:1, vec2:1},  use_t:1});
+    this.addShaderInput("A==B","", null, {types_list: {float:1, vec3:1, vec4:1, vec2:1},  use_t:1});
+
+    this.shader_piece = new PIf();
+}
+
+LGraphIf.title = "If";
+LGraphIf.desc = "if between A and B";
+
+
+LGraphIf.prototype.onExecute = function()
+{
+    //this.processNodePath();
+}
+
+//LGraphIf.prototype.processNodePath = function()
+//{
+//    var input1 = this.getInputNodePath(0);
+//    var input2 = this.getInputNodePath(1);
+//    var input3 = this.getInputNodePath(2);
+//    var input4 = this.getInputNodePath(3);
+//    var input5 = this.getInputNodePath(4);
+//
+//    this.mergePaths(input1,input2);
+//    this.mergePaths(input1,input3);
+//    this.mergePaths(input1,input4);
+//    this.mergePaths(input1,input5);
+//    this.insertIntoPath(input1);
+//
+//
+//    this.node_path[0] = input1;
+//
+//
+//}
+
+LGraphIf.prototype.processInputCode = function(scope)
+{
+    var A = this.getInputCode(0) || EZShaderLib.EMPTY_CODE;
+    var B = this.getInputCode(1) || EZShaderLib.EMPTY_CODE;
+    var gt = this.getInputCode(2) || EZShaderLib.EMPTY_CODE;
+    var lt = this.getInputCode(3) || EZShaderLib.EMPTY_CODE;
+    var eq = this.getInputCode(4) || EZShaderLib.EMPTY_CODE;
+
+
+    // the code of every input is gathered in A, and nothing can be merged into the shared EMPTY_CODE
+    if(A === EZShaderLib.EMPTY_CODE)
+        A = new ShaderCode();
+
+    A.merge(B);
+    var gt_str = A.partialMerge(gt);
+    var lt_str = A.partialMerge(lt);
+    var eq_str = A.partialMerge(eq);
+
+
+
+    var out_type = this.getOutputType();
+    var zero = out_type+"(0.0)"; // for the results that are not connected
+    var output_code = this.codes[0] = this.shader_piece.getCode(
+        {
+            out_var:"if_"+this.id,
+            out_type: out_type,
+            a: A.getOutputVar() || "0.0",
+            b: B.getOutputVar() || "0.0",
+            gt_out: gt.getOutputVar() || zero,
+            lt_out: lt.getOutputVar() || zero,
+            eq_out: eq.getOutputVar() || zero,
+            gt: gt_str[scope -1],
+            lt: lt_str[scope -1],
+            eq: eq_str[scope -1],
+            scope:scope,
+            order:this.order
+        });
+
+    output_code.merge(A);
+
+}
+
+LGraphIf.prototype.getOutputType = function()
+{
+    var obj = this.output_types ? this.output_types :  this.T_out_types;
+    var string_type = LiteGraph.getOtputTypeFromMap(obj);
+    return string_type;
+}
+
+// graphs saved before A and B were limited to floats still carry the vector types
+LGraphIf.prototype.configure = function(info)
+{
+    LGraphNode.prototype.configure.call(this, info);
+    this.inputs[0].types = {float:1};
+    this.inputs[1].types = {float:1};
+}
+
+LiteGraph.registerNodeType("math/"+LGraphIf.title , LGraphIf);
+
+function LGraphMix()
+{
+    this._ctor(LGraphMix.title);
+
+    this.code_name = "mix";
+    this.output_types = null;
+    this.out_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    this.intput_typesA = null;
+    this.in_extra_infoA = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1}
+    this.intput_typesB = null;
+    this.in_extra_infoB = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    this.intput_typesC = {float:1};
+    //this.in_extra_infoC = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+
+    this.properties = { alpha:0.5};
+    this.options = { alpha:{min:0, max:1, step:0.01}};
+    this.number_piece = new PConstant("float");
+    LGraph3ParamNode.call( this);
+}
+
+LGraphMix.prototype = Object.create(LGraph3ParamNode); // we inherit from Entity
+LGraphMix.prototype.constructor = LGraphMix;
+
+LGraphMix.title = "Mix";
+LGraphMix.desc = "mix of input";
+
+LGraphMix.prototype.infereTypes = function( output_slot, target_slot, node) {
+    var out_types = node.getTypesFromOutputSlot(output_slot);
+    if( target_slot == 2 && Object.keys(out_types)[0] == "float")
+        return;
+    this.connectTemplateSlot();
+
+
+    var input = this.inputs[target_slot];
+    if (input.use_t && Object.keys(this.T_in_types).length === 0) {
+
+        //this.T_in_types["float"] = 1; // we hardcode the float as operation always accept float in one of the inputs
+        for (var k in out_types)
+            this.T_in_types[k] = out_types[k];
+        for (var k in out_types)
+            this.T_out_types[k] = out_types[k];
+    }
+}
+
+LGraphMix.prototype.onGetNullCode = function(slot, scope)
+{
+    if(slot == 2){
+        var code = this.number_piece.getCode(
+            { out_var:"float_"+this.id,
+            a:this.properties["alpha"].toFixed(3),
+            scope:scope,
+            order:this.order-1
+        });
+        return code; // need to check scope;
+    }
+
+}
+
+LGraphMix.prototype.onDrawBackground = function(ctx)
+{
+    //show the current value
+    this.inputs[2].label = "alpha";
+    if(!this.isInputConnected(2))
+        this.inputs[2].label += "="+this.properties["alpha"].toFixed(3);
+}
+
+LiteGraph.extendClass(LGraphMix,LGraph3ParamNode);
+LiteGraph.registerNodeType("math/"+LGraphMix.title, LGraphMix);
+
+function LGraphMulOp()
+{
+    this._ctor(LGraphMulOp.title);
+    this.code_name = "mul";
+    LGraphOperation.call( this);
+}
+
+
+LGraphMulOp.title = "Mul";
+LGraphMulOp.desc = "Mul the inputs";
+
+
+//LGraphMulOp.prototype = Object.create(LGraphOperation); // we inherit from Entity
+//LGraphMulOp.prototype.constructor = LGraphMulOp;
+LiteGraph.extendClass(LGraphMulOp,LGraphOperation);
+LiteGraph.registerNodeType("math/"+LGraphMulOp.title, LGraphMulOp);
+
+//UVS
+function LGraphPanner()
+{
+    this.addShaderOutput("output","", {vec2:1});
+    this.addShaderInput("coordinate","", {vec2:1});
+    this.addShaderInput("time","", {float:1});
+    this.properties = { SpeedX:1.0,
+        SpeedY:1.0 };
+    this.options =  this.options || {};
+    this.options = {    SpeedX:{min:-1.0, max:1.0, step:0.001},
+        SpeedY:{min:-1.0, max:1.0, step:0.001}
+    };
+    this.shader_piece = new PPanner(); // hardcoded for testing
+    this.uvs_piece = PUVs;
+}
+
+LGraphPanner.title = "Panner";
+LGraphPanner.desc = "Moves the input";
+
+
+LGraphPanner.prototype.onExecute = function()
+{
+   // this.processNodePath();
+}
+
+//LGraphPanner.prototype.processNodePath = function()
+//{
+//    var input1 = this.getInputNodePath(0);
+//    var input2 = this.getInputNodePath(1);
+//    this.mergePaths(input1,input2);
+//    this.insertIntoPath(input1);
+//    this.node_path[0] = input1;
+//}
+
+
+LGraphPanner.prototype.processInputCode = function(scope)
+{
+
+    var code_input = this.getInputCode(0) || this.onGetNullCode(0, scope);
+    var code_time = this.getInputCode(1) || EZShaderLib.EMPTY_CODE;
+
+    //(out_var, input, dx, dy, scope, out_type)
+
+    var output_code = this.codes[0] = this.shader_piece.getCode(
+        { out_var:"panner_"+this.id,
+        input:code_input.getOutputVar(),
+        time:code_time.getOutputVar(),
+        dx:this.properties.SpeedX.toFixed(3),
+        dy:this.properties.SpeedY.toFixed(3),
+        scope:scope,
+        out_type:"vec2",
+        order:this.order
+        });
+
+    if(code_time != EZShaderLib.EMPTY_CODE)
+        output_code.merge(code_time);
+    output_code.merge(code_input);
+
+
+}
+
+LGraphPanner.prototype.onGetNullCode = function(slot, scope)
+{
+    if(slot == 0){
+        var code = this.uvs_piece.getCode({order:this.order-1});
+        return code;
+    }
+
+}
+
+LiteGraph.registerNodeType("math/"+LGraphPanner.title, LGraphPanner);
+
+function LGraphPow()
+{
+    this._ctor(LGraphPow.title);
+    this.code_name = "pow";
+    LGraphOperation.call( this);
+    this.inputs[0].label = "Value";
+    this.inputs[1].label = "Exp";
+}
+
+
+LGraphPow.title = "Pow";
+LGraphPow.desc = "Power of the input";
+
+
+LGraphPow.prototype.onDrawBackground = function(ctx)
+{
+    this.inputs[0].label = "Value";
+    this.inputs[1].label = "Exp";
+    if(!this.isInputConnected(0))
+        this.inputs[0].label += "="+this.properties["A"].toFixed(3);
+    if(!this.isInputConnected(1))
+        this.inputs[1].label += "="+this.properties["B"].toFixed(3);
+}
+
+//LGraphMulOp.prototype = Object.create(LGraphOperation); // we inherit from Entity
+//LGraphMulOp.prototype.constructor = LGraphMulOp;
+// glsl needs both to have the same type
+LGraphPow.prototype.convertInputs = LGraphNode.prototype.matchInputTypes;
+
+LiteGraph.extendClass(LGraphPow,LGraphOperation);
+LiteGraph.registerNodeType("math/"+LGraphPow.title, LGraphPow);
+
+//UVS
+function LGraphReflect()
+{
+    this.addShaderOutput("reflect vector","vec3", {vec3:1});
+    this.addShaderInput("normal","vec3", {vec3:1});
+    this.addShaderInput("vector","vec3", {vec3:1});
+
+    this.shader_piece = EZShaderLib.CodeLib["reflect"]; // hardcoded for testing
+}
+
+LGraphReflect.title = "Reflect";
+LGraphReflect.desc = "To reflect a vector3";
+
+
+LGraphReflect.prototype.onExecute = function()
+{
+    //this.processInputCode();
+}
+
+
+LGraphReflect.prototype.processInputCode = function(scope)
+{
+
+    var code_normal = this.getInputCode(0); // normal
+    var code_incident = this.getInputCode(1); // inident vector
+
+    // (output, incident, normal)
+    if(code_incident && code_normal){
+        var output_code = this.codes[0] = this.shader_piece.getCode(
+            { out_var: "reflect_" + this.id,
+                a: code_incident.getOutputVar(),
+                b: code_normal.getOutputVar(),
+                scope: scope,
+                out_type: "vec3",
+                order: this.order
+            });
+
+        output_code.merge(code_normal);
+        output_code.merge(code_incident);
+    } else {
+        this.codes[0] = EZShaderLib.EMPTY_CODE;
+    }
+
+}
+
+LiteGraph.registerNodeType("math/"+LGraphReflect.title, LGraphReflect);
+
+function LGraphSmooth()
+{
+    this._ctor(LGraphSmooth.title);
+
+    this.code_name = "smoothstep";
+    this.output_types = null;
+    this.out_extra_info = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    this.intput_typesA = null;
+    this.in_extra_infoA = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1}
+    this.intput_typesB = null;
+    this.in_extra_infoB = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+    this.intput_typesC = null;
+    this.in_extra_infoC = {types_list: {float:1, vec3:1, vec4:1, vec2:1},   use_t:1};
+
+
+    this.properties = { lower:0.0,
+                        upper:1.5};
+
+    this.number_piece = new PConstant("float");
+    LGraph3ParamNode.call( this);
+}
+
+LGraphSmooth.prototype = Object.create(LGraph3ParamNode); // we inherit from Entity
+LGraphSmooth.prototype.constructor = LGraphSmooth;
+
+LGraphSmooth.title = "SmoothStep";
+LGraphSmooth.desc = "smoothstep of input";
+
+LGraphSmooth.prototype.infereTypes = function( output_slot, target_slot, node) {
+    var out_types = node.getTypesFromOutputSlot(output_slot);
+    if( (target_slot == 0 || target_slot == 1) && Object.keys(out_types)[0] == "float")
+        return;
+    this.connectTemplateSlot();
+
+
+    var input = this.inputs[target_slot];
+    if (input.use_t && Object.keys(this.T_in_types).length === 0) {
+
+        this.T_in_types["float"] = 1; // we hardcode the float as operation always accept float in one of the inputs
+        for (var k in out_types)
+            this.T_in_types[k] = out_types[k];
+        for (var k in out_types)
+            this.T_out_types[k] = out_types[k];
+    }
+}
+
+LGraphSmooth.prototype.onGetNullCode = function(slot, scope)
+{
+    if(slot == 0){
+        var code = this.number_piece.getCode({
+                out_var:"float_"+this.id+""+ slot,
+            a:this.properties["lower"].toFixed(3),
+            scope:scope,
+            order:this.order-1
+        });
+        return code;
+    }
+    else if(slot == 1){
+        var code = this.number_piece.getCode({
+            out_var:"float_"+this.id+""+ slot,
+            a:this.properties["upper"].toFixed(3),
+            scope:scope,
+            order:this.order-1
+        });
+        return code;
+    }
+
+    // the value is not connected
+    return this.number_piece.getCode({
+        out_var:"float_"+this.id+""+ slot,
+        a:"0.000",
+        scope:scope,
+        order:this.order-1
+    });
+
+}
+
+LGraphSmooth.prototype.onDrawBackground = function(ctx)
+{
+    //show the current value
+    this.inputs[0].label = "lower";
+    if(!this.isInputConnected(0))
+        this.inputs[0].label += "="+this.properties["lower"].toFixed(3);
+    this.inputs[1].label = "upper";
+    if(!this.isInputConnected(1))
+        this.inputs[1].label += "="+this.properties["upper"].toFixed(3);
+}
+
+LGraphSmooth.prototype.convertInputs = function(vars)
+{
+    // glsl accepts two float edges with any value, otherwise the three need to have the same type
+    if(this.getConnectedType(0) == "float" && this.getConnectedType(1) == "float")
+        return vars;
+    return this.matchInputTypes(vars);
+}
+
+LiteGraph.extendClass(LGraphSmooth,LGraph3ParamNode);
+LiteGraph.registerNodeType("math/"+LGraphSmooth.title, LGraphSmooth);
+
+function LGraphSubOp()
+{
+    this._ctor(LGraphSubOp.title);
+
+    this.code_name = "sub";
+
+    LGraphOperation.call( this);
+}
+LGraphSubOp.prototype = Object.create(LGraphOperation);
+LGraphSubOp.prototype.constructor = LGraphSubOp;
+
+LGraphSubOp.title = "Sub";
+LGraphSubOp.desc = "Substraction of the inputs";
+
+
+
+LiteGraph.extendClass(LGraphSubOp,LGraphOperation);
+LiteGraph.registerNodeType("math/"+LGraphSubOp.title, LGraphSubOp);

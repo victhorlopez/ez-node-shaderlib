@@ -1,0 +1,77 @@
+/**
+ * Core of ez-node-shaderlib: assembles the code of a shader from pieces. It knows nothing about litegraph,
+ * the renderer or the page, so it also works in Node.
+ */
+var EZShaderLib = {};
+
+EZShaderLib.CodeLib = {}; // pieces of the glsl functions and operators, by name
+EZShaderLib.targets = {}; // languages the code can be written in, by id, see src/targets
+
+// The target of the code that is being generated. Pieces and ShaderConstructor read it to write
+// what changes from one target to another. Use withTarget to change it.
+EZShaderLib.target = null;
+
+EZShaderLib.withTarget = function(target, callback)
+{
+    var previous = EZShaderLib.target;
+    EZShaderLib.target = target;
+    try {
+        return callback();
+    } finally {
+        EZShaderLib.target = previous;
+    }
+};
+
+// Types of texture
+EZShaderLib.COLOR_MAP = 0;
+EZShaderLib.NORMAL_MAP = 1;
+EZShaderLib.TANGENT_MAP = 2;
+EZShaderLib.SPECULAR_MAP = 3;
+EZShaderLib.BUMP_MAP = 4;
+
+// The uniforms declared in the code of a shader, as {name: glsl type}
+EZShaderLib.getUniforms = function(shader)
+{
+    var uniforms = {};
+    (shader.vertex_code + "\n" + shader.fragment_code).replace(/^\s*uniform (\w+) (\S+);/gm, function(line, type, name){
+        uniforms[name] = type;
+    });
+    return uniforms;
+};
+
+// Values of the uniforms that do not depend on the renderer, as {name: number or array}
+EZShaderLib.getUniformValues = function(shader)
+{
+    var types = EZShaderLib.getUniforms(shader);
+    var values = {};
+    if(types.u_color)
+        values.u_color = [1,1,1,1];
+    ["u_time", "u_frame_time"].forEach(function(name){
+        if(types[name])
+            values[name] = 0;
+    });
+    for(var i in shader.globals){
+        var global = shader.globals[i];
+        if(types[global.name])
+            values[global.name] = EZShaderLib.getGlobalValue(global);
+    }
+    return values;
+};
+
+// Current value of one of the globals of a shader. The colors and the panels give the numbers as text.
+EZShaderLib.getGlobalValue = function(global)
+{
+    var value = global.getValue();
+    return Array.isArray(value) ? value.map(Number) : Number(value);
+};
+
+// The code is indexed by this hash and written in its order, so changing it changes the generated shaders
+function hashString(s)
+{
+    var hash = 0;
+    for(var i = 0; i < s.length; i++){
+        hash = ((hash << 5) - hash) + s.charCodeAt(i);
+        hash |= 0; // Convert to 32bit integer
+    }
+    return hash;
+}

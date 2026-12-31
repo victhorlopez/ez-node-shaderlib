@@ -1,0 +1,12 @@
+{
+  "name": "ez-node-shaderlib",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Writes the code of a shader from a graph of nodes",
+  "main": "dist/ez-node-shaderlib.core.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "test": "npm run check && node --test"
+  }
+}

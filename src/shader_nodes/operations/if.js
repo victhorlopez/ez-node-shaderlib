@@ -4,8 +4,8 @@ function LGraphIf()
 {
     this._ctor(LGraphIf.title);
     this.addOutput("result","", null, {types_list: {float:1, vec3:1, vec4:1, vec2:1},  use_t:1});
-    this.addInput("A","float", {float:1,vec4:1,vec3:1,vec2:1});
-    this.addInput("B","float", {float:1,vec4:1,vec3:1,vec2:1});
+    this.addInput("A","float", {float:1}); // glsl can only compare floats
+    this.addInput("B","float", {float:1});
     this.addInput("A>B","", null, {types_list: {float:1, vec3:1, vec4:1, vec2:1},  use_t:1});
     this.addInput("A<B","", null, {types_list: {float:1, vec3:1, vec4:1, vec2:1},  use_t:1});
     this.addInput("A==B","", null, {types_list: {float:1, vec3:1, vec4:1, vec2:1},  use_t:1});
@@ -51,6 +51,10 @@ LGraphIf.prototype.processInputCode = function(scope)
     var eq = this.getInputCode(4) || LiteGraph.EMPTY_CODE;
 
 
+    // the code of every input is gathered in A, and nothing can be merged into the shared EMPTY_CODE
+    if(A === LiteGraph.EMPTY_CODE)
+        A = new ShaderCode();
+
     A.merge(B);
     var gt_str = A.partialMerge(gt);
     var lt_str = A.partialMerge(lt);
@@ -62,8 +66,8 @@ LGraphIf.prototype.processInputCode = function(scope)
         {
             out_var:"if_"+this.id,
             out_type: this.getOutputType(),
-            a: A.getOutputVar(),
-            b: B.getOutputVar(),
+            a: A.getOutputVar() || "0.0",
+            b: B.getOutputVar() || "0.0",
             gt_out: gt.getOutputVar(),
             lt_out: lt.getOutputVar(),
             eq_out: eq.getOutputVar(),
@@ -83,6 +87,14 @@ LGraphIf.prototype.getOutputType = function()
     var obj = this.output_types ? this.output_types :  this.T_out_types;
     var string_type = LiteGraph.getOtputTypeFromMap(obj);
     return string_type;
+}
+
+// graphs saved before A and B were limited to floats still carry the vector types
+LGraphIf.prototype.configure = function(info)
+{
+    LGraphNode.prototype.configure.call(this, info);
+    this.inputs[0].types = {float:1};
+    this.inputs[1].types = {float:1};
 }
 
 LiteGraph.registerNodeType("math/"+LGraphIf.title , LGraphIf);

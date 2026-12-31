@@ -36,10 +36,14 @@ LGraphFresnel.prototype.processInputCode = function(scope)
 
     //(out_var, input, dx, dy, scope, out_type)
 
+    var normal = code_normal.getOutputVar();
+    if(normal && this.getConnectedType(0) == "vec4")
+        normal += ".xyz";
+
     var output_code = this.codes[0] = this.shader_piece.getCode(
         {
             out_var:"fresnel_"+this.id,
-            normal:code_normal.getOutputVar(),
+            normal:normal,
             exp:code_exp.getOutputVar(),
             scope:scope,
             order:this.order

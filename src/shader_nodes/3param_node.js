@@ -28,11 +28,12 @@ LGraph3ParamNode.prototype.processInputCode = function(scope)
     if(code_A && code_B && code_C){
         // (out_var, a, b, c, scope, out_type)
 
+        var vars = this.convertInputs([code_A.getOutputVar(), code_B.getOutputVar(), code_C.getOutputVar()]);
         output_code = this.codes[0] = this.shader_piece.getCode(
                 { out_var:this.getCodeName() + "_" + this.id,
-                    a:code_A.getOutputVar(),
-                    b:code_B.getOutputVar(),
-                    c:code_C.getOutputVar(),
+                    a:vars[0],
+                    b:vars[1],
+                    c:vars[2],
                     scope:scope,
                     out_type:this.getOutputType(),
                     order:this.order

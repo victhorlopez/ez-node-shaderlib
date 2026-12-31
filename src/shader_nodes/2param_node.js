@@ -33,11 +33,12 @@ LGraph2ParamNode.prototype.processInputCode = function(scope)
     var code_A = this.getInputCode(0) || this.onGetNullCode(0, scope);
     var code_B = this.getInputCode(1) || this.onGetNullCode(1 , scope);
     if(code_A && code_B){
+        var vars = this.convertInputs([code_A.getOutputVar(), code_B.getOutputVar()]);
         // (out_var, a, b, c, scope, out_type)
         output_code = this.codes[0] = this.shader_piece.getCode(
             { out_var:this.getCodeName() + "_" + this.id,
-            a:code_A.getOutputVar(),
-            b:code_B.getOutputVar(),
+            a:vars[0],
+            b:vars[1],
             scope:scope,
             out_type:this.getOutputType(),
             order:this.order

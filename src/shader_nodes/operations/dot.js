@@ -17,6 +17,9 @@ LGraphDot.title = "Dot";
 LGraphDot.desc = "Dot product the inputs";
 
 
+// glsl needs both to have the same type
+LGraphDot.prototype.convertInputs = LGraphNode.prototype.matchInputTypes;
+
 LiteGraph.extendClass(LGraphDot,LGraphOperation);
 LiteGraph.registerNodeType("math/"+LGraphDot.title, LGraphDot);
 

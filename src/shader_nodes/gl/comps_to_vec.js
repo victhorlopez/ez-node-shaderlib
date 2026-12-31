@@ -3,7 +3,6 @@
 function LGraphCompsToVec()
 {
     this.output_array_types = [ "" , "float","vec2", "vec3" , "vec4"];
-    this.output_array_index = 0;
     this.addOutput("result","");
     this.addInput("x","", {float:1});
     this.addInput("y","", {float:1});
@@ -74,19 +73,19 @@ LGraphCompsToVec.prototype.valueToString = function(type,comps,x,y,z,v)
     return val;
 }
 
-LGraphCompsToVec.prototype.onInputDisconnect = function(slot)
+// the output type depends on how many inputs are connected
+LGraphCompsToVec.prototype.updateOutputType = function()
 {
-    this.output_array_index--;
+    var connected = 0;
+    for(var i = 0; i < this.inputs.length; i++)
+        if(this.inputs[i].link != null)
+            connected++;
     this.outputs[0].types = {};
-    this.outputs[0].types[""+this.output_array_types[this.output_array_index]+""] = 1;
+    this.outputs[0].types[this.output_array_types[connected]] = 1;
 }
 
-LGraphCompsToVec.prototype.onInputConnect = function(o)
-{
-    this.output_array_index++;
-    this.outputs[0].types = {};
-    this.outputs[0].types[""+this.output_array_types[this.output_array_index]+""] = 1;
-}
+LGraphCompsToVec.prototype.onInputDisconnect = LGraphCompsToVec.prototype.updateOutputType;
+LGraphCompsToVec.prototype.onInputConnect = LGraphCompsToVec.prototype.updateOutputType;
 
 
 

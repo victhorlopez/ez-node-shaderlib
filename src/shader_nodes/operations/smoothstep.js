@@ -91,6 +91,14 @@ LGraphSmooth.prototype.onDrawBackground = function(ctx)
         this.inputs[1].label += "="+this.properties["upper"].toFixed(3);
 }
 
+LGraphSmooth.prototype.convertInputs = function(vars)
+{
+    // glsl accepts two float edges with any value, otherwise the three need to have the same type
+    if(this.getConnectedType(0) == "float" && this.getConnectedType(1) == "float")
+        return vars;
+    return this.matchInputTypes(vars);
+}
+
 LiteGraph.extendClass(LGraphSmooth,LGraph3ParamNode);
 LiteGraph.registerNodeType("math/"+LGraphSmooth.title, LGraphSmooth);
 

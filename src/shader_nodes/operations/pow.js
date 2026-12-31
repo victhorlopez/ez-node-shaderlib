@@ -27,6 +27,9 @@ LGraphPow.prototype.onDrawBackground = function(ctx)
 
 //LGraphMulOp.prototype = Object.create(LGraphOperation); // we inherit from Entity
 //LGraphMulOp.prototype.constructor = LGraphMulOp;
+// glsl needs both to have the same type
+LGraphPow.prototype.convertInputs = LGraphNode.prototype.matchInputTypes;
+
 LiteGraph.extendClass(LGraphPow,LGraphOperation);
 LiteGraph.registerNodeType("math/"+LGraphPow.title, LGraphPow);
 

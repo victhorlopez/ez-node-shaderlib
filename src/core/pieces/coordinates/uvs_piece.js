@@ -10,14 +10,14 @@ PUVs.already_included = false; // TODO add multiple times same line
 
 PUVs.getVertexCode = function (out_var, utiling, vtiling, scope) {
     if(scope == CodePiece.VERTEX || scope == CodePiece.BOTH) {
-        return "vec2 " + out_var + " = v_coord * vec2(" + utiling + "," + vtiling + ");\n";
+        return EZShaderLib.target.declare("vec2", out_var, EZShaderLib.target.operation("*", "v_coord", "vec2(" + utiling + "," + vtiling + ")"));
     }
     return "";
 }
 
 PUVs.getFragmentCode = function (out_var, utiling, vtiling, scope) {
     if(scope == CodePiece.FRAGMENT || scope == CodePiece.BOTH) {
-        return "vec2 " + out_var + " = v_coord * vec2(" + utiling + "," + vtiling + ");\n";
+        return EZShaderLib.target.declare("vec2", out_var, EZShaderLib.target.operation("*", "v_coord", "vec2(" + utiling + "," + vtiling + ")"));
     }
     return "";
 }

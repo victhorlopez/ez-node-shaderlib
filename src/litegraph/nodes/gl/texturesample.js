@@ -14,6 +14,7 @@ function LGraphTexture()
     this.properties.texture_url = "";
     this.properties.texture_type = "Color";
     this.properties.normal_map_type = "Tangent space";
+    this.properties.color_space = "Auto";
 
 
     this.options =  this.options || {};
@@ -23,6 +24,7 @@ function LGraphTexture()
     this.options.texture_type = {multichoice:[ 'Color', 'Normal map'], reloadonchange:1,
                                  callback: "toggleNormalMap"};
     this.options.normal_map_type = {multichoice:[ 'Tangent space', 'Model space', 'Bump map' ], hidden:1};
+    this.options.color_space = LGraphTexture.getColorSpaceOptions();
 
 
     //this.size = [LGraphTexture.image_preview_size, LGraphTexture.image_preview_size];
@@ -47,7 +49,31 @@ LiteGraph.shader_textures = {
     getImage: function(name){ return null; }
 };
 
+// If the image is a color, and it has to be converted to linear, or it is data, like a mask or the roughness. Auto finds it
+// in the connections. Only for the targets with linear colors: the raw shaders use every image as it is.
+LGraphTexture.getColorSpaceOptions = function()
+{
+    return {multichoice:["Auto", "Color", "Data"], callback: "shareColorSpace"};
+}
+
+// an image is loaded only once, so all the nodes that use it have the same
+LGraphTexture.prototype.shareColorSpace = function()
+{
+    var that = this;
+    this.graph._nodes.forEach(function(node){
+        if(node.getTextureUniform && node.getTextureUniform() == that.getTextureUniform())
+            node.properties.color_space = that.properties.color_space;
+    });
+}
+
+LGraphTexture.prototype.onConfigure = function()
+{
+    ShaderNode.prototype.onConfigure.call(this);
+    this.toggleNormalMap(); // the options of older graphs do not say everything
+}
+
 LGraphTexture.prototype.toggleNormalMap = function () {
+    this.options.color_space.hidden = this.properties.texture_type == "Normal map" ? 1 : 0; // it is always data
     if(this.properties.texture_type == "Normal map") {
         this.options.normal_map_type.hidden = 0;
     } else  {
@@ -99,7 +125,7 @@ LGraphTexture.prototype.onDrawBackground = function(ctx)
 // name of the uniform with the texture
 LGraphTexture.prototype.getTextureUniform = function()
 {
-    return "u_" + (this.properties.name ? this.properties.name : "default_name") + "_texture";
+    return "u_" + (this.properties.name || "default_name").replace(/\W/g, "_") + "_texture";
 }
 
 LGraphTexture.prototype.processInputCode = function(scope)

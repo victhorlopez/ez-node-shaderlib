@@ -12,7 +12,13 @@ ShaderGraph.prototype.clear = function()
 {
     this.globals = {}; // for the global vars in shaders
     this.shader_output = null;
+    this.material = EZShaderLib.targets["three-nodes"].default_material; // configure replaces it if it is saved
     LGraph.prototype.clear.call(this);
+};
+
+ShaderGraph.prototype.onSerialize = function(data)
+{
+    data.material = this.material;
 };
 
 ShaderGraph.prototype.updateExecutionOrder = function()

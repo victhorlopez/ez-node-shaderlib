@@ -11,7 +11,7 @@ PTextureSample.getVertexCode = function (output, input, texture_id, texture_type
     var code_str = "";
     code.setIncludesFromMap(PTextureSample.includes);
     if(scope == CodePiece.VERTEX) {
-        code_str = "vec4 " + output + " = " + EZShaderLib.target.sample2D(texture_id, input) + ";\n";
+        code_str = EZShaderLib.target.declare("vec4", output, EZShaderLib.target.sample2D(texture_id, input));
         code.addHeaderLine("uniform sampler2D "+texture_id+";\n");
     }
     code.setBody(code_str);
@@ -25,20 +25,9 @@ PTextureSample.getFragmentCode = function (output, input, texture_id, texture_ty
     var code_str = "";
     if(scope == CodePiece.FRAGMENT) {
         code.addHeaderLine("uniform sampler2D " + texture_id + ";\n");
-        //if( texture_type == EZShaderLib.COLOR_MAP || texture_type == EZShaderLib.SPECULAR_MAP) {
-        code_str = "vec4 " + output + " = " + EZShaderLib.target.sample2D(texture_id, input) + ";\n";
-        if (texture_type == EZShaderLib.NORMAL_MAP) {
-            code_str += "      " + output + " = (2.0 * " + output + " )-1.0;\n";
-        }
-        else if( texture_type == EZShaderLib.TANGENT_MAP){
+        if(texture_type == EZShaderLib.TANGENT_MAP)
             PTextureSample.includes.TBN = 1;
-            code_str += "      " + output + " = (2.0 * " + output + " )-1.0;\n";
-            code_str += "      "+output+" = vec4(TBN * "+output+".xyz, 1.0);\n";
-        } else if( texture_type == EZShaderLib.TANGENT_MAP){
-            PTextureSample.includes.TBN = 1;
-            code_str += "      " + output + " = (2.0 * " + output + " )-1.0;\n";
-            code_str += "      "+output+" = vec4(TBN * "+output+".xyz, 1.0);\n";
-        }
+        code_str = EZShaderLib.target.readTexture(output, texture_id, input, texture_type);
     }
 //    else if( texture_type == EZShaderLib.BUMP_MAP){
 //        code_str += "      const vec2 size = vec2(2.0,0.0);\n" +

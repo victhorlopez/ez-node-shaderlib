@@ -12,7 +12,7 @@ function PConstant (type, name) {
 
 PConstant.prototype.getVertexCode = function (output_var, value, scope) {
     if(scope == CodePiece.VERTEX || scope == CodePiece.BOTH){
-        var code = this.type+" " +output_var+" = "+value+";\n";
+        var code = EZShaderLib.target.declare(this.type, output_var, value);
         return code;
     }
     return "";
@@ -20,7 +20,7 @@ PConstant.prototype.getVertexCode = function (output_var, value, scope) {
 
 PConstant.prototype.getFragmentCode = function (output_var, value, scope) {
     if(scope == CodePiece.FRAGMENT || scope == CodePiece.BOTH){
-        var code = this.type+" " +output_var+" = "+value+";\n";
+        var code = EZShaderLib.target.declare(this.type, output_var, value);
         return code;
     }
     return "";
@@ -41,7 +41,7 @@ PConstant.prototype.getCode = function (params) {
         fragment.setBody(this.getFragmentCode(out_var, a, scope));
     } else {
         var id = {};
-        var s = "uniform "+this.type+" " +out_var+";\n";
+        var s = EZShaderLib.target.uniform(this.type, out_var, a);
         id[s] = 1;
         vertex.setHeaderFromMap(id);
         fragment.setHeaderFromMap(id);

@@ -12,7 +12,8 @@ function LGraphCubemap()
     this.properties.texture_url = "";
     this.options =  this.options || {};
     this.options.is_global = {hidden:false};
-    this.options = {    texture_url:{hidden:1}};
+    this.properties.color_space = "Auto";
+    this.options = {    texture_url:{hidden:1}, color_space:LGraphTexture.getColorSpaceOptions()};
 
 
 
@@ -29,6 +30,7 @@ LGraphCubemap.desc = "textureSampleCube";
 LGraphCubemap.prototype.is_cube = true;
 LGraphCubemap.prototype.onDropFile = LGraphTexture.prototype.onDropFile;
 LGraphCubemap.prototype.onExecute = LGraphTexture.prototype.onExecute;
+LGraphCubemap.prototype.shareColorSpace = LGraphTexture.prototype.shareColorSpace;
 LGraphCubemap.prototype.getTextureUniform = LGraphTexture.prototype.getTextureUniform;
 
 LGraphCubemap.prototype.processInputCode = function(scope)

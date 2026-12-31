@@ -12,7 +12,7 @@ function POperation (type, op) {
 
 POperation.prototype.getVertexCode = function (out_var, a, b, scope, out_type) {
     if(scope == CodePiece.VERTEX || scope == CodePiece.BOTH){
-        var code = (out_type || this.type)+" " +out_var+" = "+a+" "+this.op+" "+b+";\n";
+        var code = EZShaderLib.target.declare(out_type || this.type, out_var, EZShaderLib.target.operation(this.op, a, b));
         return code;
     }
     return "";
@@ -20,7 +20,7 @@ POperation.prototype.getVertexCode = function (out_var, a, b, scope, out_type) {
 
 POperation.prototype.getFragmentCode = function (out_var, a, b, scope, out_type) {
     if(scope == CodePiece.FRAGMENT || scope == CodePiece.BOTH){
-        var code = (out_type || this.type)+" " +out_var+" = "+a+" "+this.op+" "+b+";\n";
+        var code = EZShaderLib.target.declare(out_type || this.type, out_var, EZShaderLib.target.operation(this.op, a, b));
         return code;
     }
     return "";

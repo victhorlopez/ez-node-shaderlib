@@ -10,17 +10,17 @@ function P1ParamFunc (type, name) {
     this.includes = {};
 }
 
-P1ParamFunc.prototype.getVertexCode = function (out_var, a, scope, out_type) {
+P1ParamFunc.prototype.getVertexCode = function (out_var, a, scope, out_type, in_type) {
     if(scope == CodePiece.VERTEX || scope == CodePiece.BOTH){
-        var code = (out_type || this.type)+" " +out_var+" = "+this.name+"("+a+");\n";
+        var code = EZShaderLib.target.declare(out_type || this.type, out_var, EZShaderLib.target.call(this.name, [a], in_type));
         return code;
     }
     return "";
 }
 
-P1ParamFunc.prototype.getFragmentCode = function (out_var, a, scope, out_type) {
+P1ParamFunc.prototype.getFragmentCode = function (out_var, a, scope, out_type, in_type) {
     if(scope == CodePiece.FRAGMENT || scope == CodePiece.BOTH){
-        var code = (out_type || this.type)+" " +out_var+" = "+this.name+"("+a+");\n";
+        var code = EZShaderLib.target.declare(out_type || this.type, out_var, EZShaderLib.target.call(this.name, [a], in_type));
         return code;
     }
     return "";
@@ -32,6 +32,7 @@ P1ParamFunc.prototype.getFragmentCode = function (out_var, a, scope, out_type) {
  *  @param {a} value a in the function
  *  @param {b} value a in the function
  *  @param {scope} either CodePiece.BOTH CodePiece.FRAGMENT CodePiece.VERTEX
+ *  @param {in_type} "float" if there is no vector in the inputs
  *  @param {out_type} in case the output var type has to be defined in run time example "vec3"
  */
 P1ParamFunc.prototype.getCode = function (params) {
@@ -39,14 +40,15 @@ P1ParamFunc.prototype.getCode = function (params) {
     var a = params.a;
     var scope = params.scope;
     var out_type = params.out_type;
+    var in_type = params.in_type;
     var order = params.hasOwnProperty("order") ? params.order : Number.MAX_VALUE;
 
     var vertex = new CodePiece(order);
-    vertex.setBody(this.getVertexCode(out_var, a, scope, out_type));
+    vertex.setBody(this.getVertexCode(out_var, a, scope, out_type, in_type));
     vertex.setIncludesFromMap(this.includes);
 
     var fragment = new CodePiece(order);
-    fragment.setBody(this.getFragmentCode(out_var, a, scope, out_type));
+    fragment.setBody(this.getFragmentCode(out_var, a, scope, out_type, in_type));
     fragment.setIncludesFromMap(this.includes );
 
     return new ShaderCode(vertex, fragment, out_var);

@@ -56,9 +56,16 @@ LGraphIf.prototype.processInputCode = function(scope)
         A = new ShaderCode();
 
     A.merge(B);
-    var gt_str = A.partialMerge(gt);
-    var lt_str = A.partialMerge(lt);
-    var eq_str = A.partialMerge(eq);
+    var gt_str = "", lt_str = "", eq_str = "";
+    if(!EZShaderLib.target.has_branches){ // everything is written before
+        A.merge(gt);
+        A.merge(lt);
+        A.merge(eq);
+    } else {
+        gt_str = A.partialMerge(gt);
+        lt_str = A.partialMerge(lt);
+        eq_str = A.partialMerge(eq);
+    }
 
 
 

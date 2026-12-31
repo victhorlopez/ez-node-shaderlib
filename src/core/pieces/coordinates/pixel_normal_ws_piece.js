@@ -12,7 +12,7 @@ PPixelNormalWS.getVertexCode = function () {
 }
 
 PPixelNormalWS.getFragmentCode = function () {
-    var code = "vec3 pixel_normal_ws = normal;\n";
+    var code = EZShaderLib.target.declare("vec3", "pixel_normal_ws", "normal");
     return code;
 }
 

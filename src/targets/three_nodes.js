@@ -228,6 +228,7 @@ EZShaderLib.targets["three-nodes"] = {
     label: "three.js",
     has_branches: false,
     cubes_in_vertex: true,
+    declaration: /\bconst\s+([A-Za-z_]\w*)\s*=/g,
     materials: MATERIALS,
     default_material: "phong", // the most similar to the lighting of the other targets, for the graphs that do not say it
 
@@ -285,15 +286,17 @@ EZShaderLib.targets["three-nodes"] = {
     {
         return this.declare("vec3", name, "voronoi(mul(" + uv + "," + scale + ")," + time + "," + jitter + ")");
     },
-    heightToNormal: function(name, height, strength, is_vertex)
+    heightToNormal: function(name, height, next_x, next_y, strength, is_vertex)
     {
+        var dx = next_x ? "sub(" + next_x + "," + height + ")" : "dFdx(" + height + ")";
+        var dy = next_y ? "sub(" + next_y + "," + height + ")" : "dFdy(" + height + ")";
         if(is_vertex)
             return this.declare("vec3", name, "vec3(0.0,0.0,0.0)");
         var x = name + "_x", y = name + "_y", det = name + "_det", slope = name + "_slope";
         return this.declare("vec3", x, "cross(dFdy(v_pos),normal)") +
             this.declare("vec3", y, "cross(normal,dFdx(v_pos))") +
             this.declare("float", det, "dot(dFdx(v_pos)," + x + ")") +
-            this.declare("vec3", slope, "mul(sign(" + det + "),add(mul(dFdx(" + height + ")," + x + "),mul(dFdy(" + height + ")," + y + ")))") +
+            this.declare("vec3", slope, "mul(sign(" + det + "),add(mul(" + dx + "," + x + "),mul(" + dy + "," + y + ")))") +
             this.declare("vec3", name, "normalize(sub(mul(abs(" + det + "),normal),mul(" + slope + "," + strength + ")))");
     },
     sceneDepth: function(name, is_vertex)

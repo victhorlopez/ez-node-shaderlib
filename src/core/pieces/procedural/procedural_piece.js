@@ -27,3 +27,43 @@ PProcedural.prototype.getCode = function (params) {
         code.addHeaderLine(helper);
     return new ShaderCode(vertex, fragment, params.out_var);
 }
+
+/**
+ * Adds to the fragment code of `code` a copy of it for the next pixel, in the direction of `derivative` (dFdx or dFdy).
+ * The difference between both is exact in each pixel, dFdx of the result is the same for every 2x2 pixels.
+ * @return {String} the variable of the copy, or null if the value does not depend on the position
+ */
+PProcedural.addNextPixel = function (code, derivative) {
+    var target = EZShaderLib.target;
+    var suffix = derivative == "dFdx" ? "_nx" : "_ny";
+    var renamed = Object.create(null);
+    var used = {};
+    var piece = code.fragment;
+    var body = piece.getBody();
+    var rename = function(text){
+        return text.replace(/(^|[^.\w])([A-Za-z_]\w*)/g, function(match, before, name){
+            if(name == "v_coord" || name == "v_pos")
+                used[name] = true;
+            else if(!renamed[name])
+                return match;
+            return before + name + suffix;
+        });
+    };
+    var items = Object.keys(body).map(function(id){ return body[id]; }).sort(function(a, b){ return a.order - b.order; });
+    var copies = [];
+    items.forEach(function(item){
+        if(rename(item.str) == item.str) // the same in every pixel
+            return;
+        item.str.replace(target.declaration, function(match, name){ renamed[name] = true; });
+        copies.push({str: rename(item.str), order: item.order});
+    });
+    var result = rename(code.getOutputVar());
+    if(result == code.getOutputVar())
+        return null;
+    var first = items.length ? items[0].order - 1 : piece.order - 1;
+    Object.keys(used).forEach(function(name){
+        piece.setBody(target.declare(name == "v_pos" ? "vec3" : "vec2", name + suffix, target.operation("+", name, derivative + "(" + name + ")")), first);
+    });
+    copies.forEach(function(copy){ piece.setBody(copy.str, copy.order); });
+    return result;
+}

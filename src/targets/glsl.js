@@ -16,8 +16,10 @@
  *   reflectedVector()              declares reflected_vector
  *   noise(name, uv, scale, octaves, time)          declares a float in 0..1
  *   voronoi(name, uv, scale, time, jitter)         declares a vec3: distance to the point, distance to the edge, random number
- *   heightToNormal(name, height, strength, is_vertex)     declares a normal in world space. There are no derivatives in the
- *                                  vertex shader, so it is zero there
+ *   heightToNormal(name, height, next_x, next_y, strength, is_vertex)     declares a normal in world space. The next ones are the
+ *                                  height in the next pixels, or null. There are no derivatives in the vertex shader, so it is
+ *                                  zero there
+ *   declaration                    regular expression that finds the name of the variables that are declared
  *   sceneDepth(name, is_vertex)    declares the distance to what is behind the surface, 1000 if the scene can't be read
  *   helper(name)                   code of a function that the ones above call, or nothing if the target adds it by itself
  *   exportFile(shader, flags)      returns {name, content}, what is given to the user
@@ -31,6 +33,7 @@
 EZShaderLib.glsl = {
     has_branches: true,
     cubes_in_vertex: false,
+    declaration: /\b(?:float|vec[234])\s+([A-Za-z_]\w*)\s*[=;]/g,
 
     declare: function(type, name, value) { return type + " " + name + " = " + value + ";\n"; },
     uniform: function(type, name) { return "uniform " + type + " " + name + ";\n"; },
@@ -88,14 +91,16 @@ EZShaderLib.glsl = {
     },
 
     // Mikkelsen 2010, Bump Mapping Unparametrized Surfaces on the GPU
-    heightToNormal: function(name, height, strength, is_vertex)
+    heightToNormal: function(name, height, next_x, next_y, strength, is_vertex)
     {
+        var dx = next_x ? "(" + next_x + " - " + height + ")" : "dFdx(" + height + ")";
+        var dy = next_y ? "(" + next_y + " - " + height + ")" : "dFdy(" + height + ")";
         if(is_vertex)
             return this.declare("vec3", name, "vec3(0.0)");
         return "vec3 " + name + "_x = cross(dFdy(v_pos), normal);\n" +
             "      vec3 " + name + "_y = cross(normal, dFdx(v_pos));\n" +
             "      float " + name + "_det = dot(dFdx(v_pos), " + name + "_x);\n" +
-            "      vec3 " + name + "_slope = sign(" + name + "_det) * (dFdx(" + height + ") * " + name + "_x + dFdy(" + height + ") * " + name + "_y);\n" +
+            "      vec3 " + name + "_slope = sign(" + name + "_det) * (" + dx + " * " + name + "_x + " + dy + " * " + name + "_y);\n" +
             "      vec3 " + name + " = normalize(abs(" + name + "_det) * normal - " + strength + " * " + name + "_slope);\n";
     },
 

@@ -1,9 +1,9 @@
 
 function LGraphCubemap()
 {
-    this.addOutput("Cubemap","Cubemap");
-    this.addOutput("Color","vec4", {vec4:1});
-    this.addInput("vec3","vec3", {vec3:1});
+    this.addShaderOutput("Cubemap","Cubemap");
+    this.addShaderOutput("Color","vec4", {vec4:1});
+    this.addShaderInput("vec3","vec3", {vec3:1});
     this.properties =  this.properties || {};
     this.properties.name = "";
 
@@ -26,7 +26,9 @@ function LGraphCubemap()
 LGraphCubemap.title = "TextureSampleCube";
 LGraphCubemap.desc = "textureSampleCube";
 
-LGraphCubemap.prototype.onDropFile = function(data, filename, file)
+LGraphCubemap.prototype.onDropFile = LGraphTexture.prototype.onDropFile;
+
+LGraphCubemap.prototype.setDroppedFile = function(data, filename, file)
 {
     if(!data)
     {

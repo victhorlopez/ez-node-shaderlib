@@ -1,9 +1,9 @@
 //UVS
 function LGraphReflect()
 {
-    this.addOutput("reflect vector","vec3", {vec3:1});
-    this.addInput("normal","vec3", {vec3:1});
-    this.addInput("vector","vec3", {vec3:1});
+    this.addShaderOutput("reflect vector","vec3", {vec3:1});
+    this.addShaderInput("normal","vec3", {vec3:1});
+    this.addShaderInput("vector","vec3", {vec3:1});
 
     this.shader_piece = LiteGraph.CodeLib["reflect"]; // hardcoded for testing
 }

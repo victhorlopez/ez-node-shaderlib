@@ -2,7 +2,7 @@
 //Constant
 function LGraphConstColor()
 {
-    this.addOutput("color","vec4", {vec4:1});
+    this.addShaderOutput("color","vec4", {vec4:1});
     this.properties = { color:"#ffffff"};
     this.editable = { property:"value", type:"vec4" };
     this.options =  this.options || {};

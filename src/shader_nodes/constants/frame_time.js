@@ -2,7 +2,7 @@
 //Constant
 function LGraphFrameTime()
 {
-    this.addOutput("time","float", {float:1});
+    this.addShaderOutput("time","float", {float:1});
 
     this.shader_piece = PFrameTime;
 }

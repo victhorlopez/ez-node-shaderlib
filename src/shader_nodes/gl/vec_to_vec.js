@@ -2,11 +2,11 @@
 //Constant
 function LGraphVecToVec()
 {
-    this.addInput("vec","", null, {types_list: {float:1, vec3:1, vec4:1, vec2:1},  use_t:1});
-    this.addOutput("number","float", {float:1});
-    this.addOutput("vec2","vec2", {vec2:1});
-    this.addOutput("vec3","vec3",  {vec3:1});
-    this.addOutput("vec4","vec4", {vec4:1});
+    this.addShaderInput("vec","", null, {types_list: {float:1, vec3:1, vec4:1, vec2:1},  use_t:1});
+    this.addShaderOutput("number","float", {float:1});
+    this.addShaderOutput("vec2","vec2", {vec2:1});
+    this.addShaderOutput("vec3","vec3",  {vec3:1});
+    this.addShaderOutput("vec4","vec4", {vec4:1});
 
     this.shader_piece = new PVecToVec();
 

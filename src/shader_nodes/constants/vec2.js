@@ -2,7 +2,7 @@
 //Constant
 function LGraphConstVec2()
 {
-    this.addOutput("value","vec2", {vec2:1});
+    this.addShaderOutput("value","vec2", {vec2:1});
     this.properties = { v1:1.0,
                         v2:1.0 };
     this.options =  this.options || {};

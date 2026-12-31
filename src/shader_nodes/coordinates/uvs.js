@@ -1,7 +1,7 @@
 //UVS
 function LGraphUVs()
 {
-    this.addOutput("UVs","vec2", {vec2:1});
+    this.addShaderOutput("UVs","vec2", {vec2:1});
 
     this.properties = { UTiling:1.0,
                         VTiling:1.0 };

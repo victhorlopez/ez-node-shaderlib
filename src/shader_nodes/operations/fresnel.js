@@ -1,9 +1,9 @@
 //UVS
 function LGraphFresnel()
 {
-    this.addOutput("result","float", {float:1});
-    this.addInput("normal","vec3", {vec3:1,vec4:1});
-    this.addInput("exp","float", {float:1});
+    this.addShaderOutput("result","float", {float:1});
+    this.addShaderInput("normal","vec3", {vec3:1,vec4:1});
+    this.addShaderInput("exp","float", {float:1});
 
     this.shader_piece = new PFresnel(); // hardcoded for testing
 

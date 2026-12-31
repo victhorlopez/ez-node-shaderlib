@@ -1,12 +1,12 @@
 function LGraphTexture()
 {
-    this.addOutput("Texture","Texture",{Texture:1});
-    this.addOutput("Color","vec4", {vec4:1});
-    this.addOutput("R","float", {float:1});
-    this.addOutput("G","float", {float:1});
-    this.addOutput("B","float", {float:1});
-    this.addOutput("A","float", {float:1});
-    this.addInput("UVs","vec2", {vec2:1});
+    this.addShaderOutput("Texture","Texture",{Texture:1});
+    this.addShaderOutput("Color","vec4", {vec4:1});
+    this.addShaderOutput("R","float", {float:1});
+    this.addShaderOutput("G","float", {float:1});
+    this.addShaderOutput("B","float", {float:1});
+    this.addShaderOutput("A","float", {float:1});
+    this.addShaderInput("UVs","vec2", {vec2:1});
 
     // properties for for dat gui
     this.properties =  this.properties || {};
@@ -165,7 +165,22 @@ LGraphTexture.prototype.toggleNormalMap = function () {
 }
 
 
-LGraphTexture.prototype.onDropFile = function(data, filename, file, callback, gl)
+// Reads a file dropped on the node and gives its content to setDroppedFile
+LGraphTexture.prototype.onDropFile = function(file)
+{
+    var that = this;
+    var reader = new FileReader();
+    reader.onload = function(){
+        that.setDroppedFile(reader.result, file.name, file);
+        LiteGraph.dispatchEvent("contentChange", null, null);
+    };
+    if(file.type.split("/")[0] == "image")
+        reader.readAsDataURL(file);
+    else
+        reader.readAsArrayBuffer(file);
+}
+
+LGraphTexture.prototype.setDroppedFile = function(data, filename, file)
 {
     if(!data)
     {

@@ -2,11 +2,11 @@
 //Constant
 function LGraphVecToComps()
 {
-    this.addInput("vec","", {vec4:1,vec3:1,vec2:1});
-    this.addOutput("x","", {float:1});
-    this.addOutput("y","", {float:1});
-    this.addOutput("z","", {float:1});
-    this.addOutput("v","", {float:1});
+    this.addShaderInput("vec","", {vec4:1,vec3:1,vec2:1});
+    this.addShaderOutput("x","", {float:1});
+    this.addShaderOutput("y","", {float:1});
+    this.addShaderOutput("z","", {float:1});
+    this.addShaderOutput("v","", {float:1});
 
 }
 

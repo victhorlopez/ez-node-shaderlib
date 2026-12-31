@@ -3,11 +3,11 @@
 function LGraphCompsToVec()
 {
     this.output_array_types = [ "" , "float","vec2", "vec3" , "vec4"];
-    this.addOutput("result","");
-    this.addInput("x","", {float:1});
-    this.addInput("y","", {float:1});
-    this.addInput("z","", {float:1});
-    this.addInput("v","", {float:1});
+    this.addShaderOutput("result","");
+    this.addShaderInput("x","", {float:1});
+    this.addShaderInput("y","", {float:1});
+    this.addShaderInput("z","", {float:1});
+    this.addShaderInput("v","", {float:1});
 
     this.shader_piece = new PConstant("vec4");
 

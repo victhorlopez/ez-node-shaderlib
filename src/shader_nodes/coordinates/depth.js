@@ -1,7 +1,7 @@
 
 function LGraphDepth()
 {
-    this.addOutput("float","float", {float:1});
+    this.addShaderOutput("float","float", {float:1});
 
     this.shader_piece = PDepth; // hardcoded for testing
 }

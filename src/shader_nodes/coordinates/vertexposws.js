@@ -1,7 +1,7 @@
 
 function LGraphVertexPosWS()
 {
-    this.addOutput("vec3","vec3", {vec3:1});
+    this.addShaderOutput("vec3","vec3", {vec3:1});
 
     this.shader_piece = PVertexPosWS; // hardcoded for testing
 }

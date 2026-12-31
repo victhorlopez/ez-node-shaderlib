@@ -1,8 +1,8 @@
 
 function LGraph1ParamNode()
 {
-    this.addOutput("result","", this.getOutputTypes(), this.getOutputExtraInfo() );
-    this.addInput("A","", this.getInputTypes(), this.getInputExtraInfo());
+    this.addShaderOutput("result","", this.getOutputTypes(), this.getOutputExtraInfo() );
+    this.addShaderInput("A","", this.getInputTypes(), this.getInputExtraInfo());
     this.shader_piece = LiteGraph.CodeLib[this.getCodeName()]; // hardcoded for testing
 
 }

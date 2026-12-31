@@ -2,10 +2,10 @@
 
 function LGraph3ParamNode()
 {
-    this.addOutput("Result","", this.getOutputTypes(), this.getOutputExtraInfo() );
-    this.addInput("A","", this.getInputTypesA(), this.getInputExtraInfoA());
-    this.addInput("B","", this.getInputTypesB(), this.getInputExtraInfoB());
-    this.addInput("C","", this.getInputTypesC(), this.getInputExtraInfoC());
+    this.addShaderOutput("Result","", this.getOutputTypes(), this.getOutputExtraInfo() );
+    this.addShaderInput("A","", this.getInputTypesA(), this.getInputExtraInfoA());
+    this.addShaderInput("B","", this.getInputTypesB(), this.getInputExtraInfoB());
+    this.addShaderInput("C","", this.getInputTypesC(), this.getInputExtraInfoC());
     this.shader_piece = LiteGraph.CodeLib[this.getCodeName()]; // hardcoded for testing
 
 }

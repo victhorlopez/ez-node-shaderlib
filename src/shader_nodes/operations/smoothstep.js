@@ -47,14 +47,6 @@ LGraphSmooth.prototype.infereTypes = function( output_slot, target_slot, node) {
     }
 }
 
-LGraphMix.prototype.disconnectTemplateSlot = function(input_slot){
-    if(input_slot == 0 || input_slot == 1 ) return;
-
-    if(this.in_conected_using_T > 0)
-        this.in_conected_using_T--;
-    this.resetTypes(input_slot);
-}
-
 LGraphSmooth.prototype.onGetNullCode = function(slot, scope)
 {
     if(slot == 0){

@@ -2,7 +2,7 @@
 //Constant
 function LGraphConstant()
 {
-    this.addOutput("value","float", {float:1});
+    this.addShaderOutput("value","float", {float:1});
     this.properties = { value:1.0 };
     this.options =  this.options || {};
     this.options.is_global = {hidden:false};

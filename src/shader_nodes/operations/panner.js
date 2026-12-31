@@ -1,9 +1,9 @@
 //UVS
 function LGraphPanner()
 {
-    this.addOutput("output","", {vec2:1});
-    this.addInput("coordinate","", {vec2:1});
-    this.addInput("time","", {float:1});
+    this.addShaderOutput("output","", {vec2:1});
+    this.addShaderInput("coordinate","", {vec2:1});
+    this.addShaderInput("time","", {float:1});
     this.properties = { SpeedX:1.0,
         SpeedY:1.0 };
     this.options =  this.options || {};

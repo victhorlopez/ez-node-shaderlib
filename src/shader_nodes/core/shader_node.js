@@ -7,15 +7,15 @@ function LGraphShader()
 {
     this.uninstantiable = true;
     this.clonable = false;
-    this.addInput("albedo","vec3", {vec3:1, vec4:1});
-    this.addInput("normal","vec3", {vec3:1, vec4:1}); // tangent space normal, if written
-    this.addInput("emission","vec3", {vec3:1, vec4:1});
-    this.addInput("specular","float", {float:1}); // specular power in 0..1 range
-    this.addInput("gloss","float", {float:1});
-    this.addInput("alpha","float", {float:1});
-    this.addInput("alpha clip","float", {float:1});
-    this.addInput("refraction","float", {float:1});
-    this.addInput("vertex offset","float", {float:1});
+    this.addShaderInput("albedo","vec3", {vec3:1, vec4:1});
+    this.addShaderInput("normal","vec3", {vec3:1, vec4:1}); // tangent space normal, if written
+    this.addShaderInput("emission","vec3", {vec3:1, vec4:1});
+    this.addShaderInput("specular","float", {float:1}); // specular power in 0..1 range
+    this.addShaderInput("gloss","float", {float:1});
+    this.addShaderInput("alpha","float", {float:1});
+    this.addShaderInput("alpha clip","float", {float:1});
+    this.addShaderInput("refraction","float", {float:1});
+    this.addShaderInput("vertex offset","float", {float:1});
 
 
     //inputs: ["base color","metallic", "specular", "roughness", "emissive color", "opacity", "opacitiy mask", "normal", "world position offset", "world displacement", "tesselation multiplier", "subsurface color", "ambient occlusion", "refraction"],
@@ -41,6 +41,7 @@ function LGraphShader()
 
 LGraphShader.title = "Output";
 LGraphShader.desc = "Output Main Node";
+LGraphShader.skip_list = true; // every graph has one already
 
 
 LGraphShader.prototype.setValue = function(v)

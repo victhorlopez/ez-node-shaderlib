@@ -28,6 +28,7 @@ LGraph2ParamNode.prototype.onExecute = function()
 
 LGraph2ParamNode.prototype.processInputCode = function(scope)
 {
+    this.codes = []; // without its inputs the node has no code
     var output_code = LiteGraph.EMPTY_CODE;
 
     var code_A = this.getInputCode(0) || this.onGetNullCode(0, scope);

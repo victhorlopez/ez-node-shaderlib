@@ -46,7 +46,7 @@ LGraphVecToVec.prototype.processInputCode = function(scope)
         {   out_var:"float_"+this.id,
             out_type:"float",
             in_type:this.getInputType(),
-            a: v.getOutputVar(),
+            a: v.getOutputVar() || "0.0",
             scope:scope,
             order:this.order
         });
@@ -56,7 +56,7 @@ LGraphVecToVec.prototype.processInputCode = function(scope)
         {   out_var:"vec2_"+this.id,
             out_type:"vec2",
             in_type:this.getInputType(),
-            a: v.getOutputVar(),
+            a: v.getOutputVar() || "0.0",
             scope:scope,
             order:this.order
         });
@@ -66,7 +66,7 @@ LGraphVecToVec.prototype.processInputCode = function(scope)
         {   out_var:"vec3_"+this.id,
             out_type:"vec3",
             in_type:this.getInputType(),
-            a: v.getOutputVar(),
+            a: v.getOutputVar() || "0.0",
             scope:scope,
             order:this.order
         });
@@ -76,7 +76,7 @@ LGraphVecToVec.prototype.processInputCode = function(scope)
         {   out_var:"vec4_"+this.id,
             out_type:"vec4",
             in_type:this.getInputType(),
-            a: v.getOutputVar(),
+            a: v.getOutputVar() || "0.0",
             scope:scope,
             order:this.order
         });

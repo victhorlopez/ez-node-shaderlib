@@ -40,48 +40,42 @@ LGraphCompsToVec.prototype.onExecute = function()
 //
 //}
 
+// size of the vector, up to the last connected input
+LGraphCompsToVec.prototype.getSize = function()
+{
+    for(var i = this.inputs.length - 1; i >= 0; i--)
+        if(this.inputs[i].link != null)
+            return i + 1;
+    return 0;
+}
+
 LGraphCompsToVec.prototype.processInputCode = function(scope)
 {
-    var comps = 0;
-    var x = this.getInputCode(0) || LiteGraph.EMPTY_CODE;
-    comps += x.getOutputVar() ? 1 : 0;
-    var y = this.getInputCode(1) || LiteGraph.EMPTY_CODE;
-    comps += y.getOutputVar() ? 1 : 0;
-    var z = this.getInputCode(2) || LiteGraph.EMPTY_CODE;
-    comps += z.getOutputVar() ? 1 : 0;
-    var v = this.getInputCode(3) || LiteGraph.EMPTY_CODE;
-    comps += v.getOutputVar() ? 1 : 0;
-    var type = (comps < 2) ? "float" : "vec"+comps;
+    var size = this.getSize();
+    var type = size < 2 ? "float" : "vec"+size;
+    var codes = [];
+    var vars = [];
+    for(var i = 0; i < Math.max(size, 1); i++){
+        codes[i] = this.getInputCode(i) || LiteGraph.EMPTY_CODE;
+        vars[i] = codes[i].getOutputVar() || "0.0"; // the gaps are filled with 0
+    }
 
     this.shader_piece.setType(type);
     var output_code = this.codes[0] = this.shader_piece.getCode(
         { out_var:type+"_"+this.id,
-            a:this.valueToString(type,comps, x.getOutputVar(),y.getOutputVar(),z.getOutputVar(),v.getOutputVar()),
+            a:type+"("+vars.join(",")+")",
             scope:scope,
             order:this.order
         });
-    output_code.merge(x);
-    output_code.merge(y);
-    output_code.merge(z);
-    output_code.merge(v);
-}
-LGraphCompsToVec.prototype.valueToString = function(type,comps,x,y,z,v)
-{
-    var comps_str = Array.prototype.slice.call(arguments,2,2+ parseInt(comps));
-    var val = comps_str.join(",");
-    val = type+"("+val+")";
-    return val;
+    for(var i = 0; i < codes.length; i++)
+        output_code.merge(codes[i]);
 }
 
-// the output type depends on how many inputs are connected
+// the output type depends on the connected inputs
 LGraphCompsToVec.prototype.updateOutputType = function()
 {
-    var connected = 0;
-    for(var i = 0; i < this.inputs.length; i++)
-        if(this.inputs[i].link != null)
-            connected++;
     this.outputs[0].types = {};
-    this.outputs[0].types[this.output_array_types[connected]] = 1;
+    this.outputs[0].types[this.output_array_types[this.getSize()]] = 1;
 }
 
 LGraphCompsToVec.prototype.onInputDisconnect = LGraphCompsToVec.prototype.updateOutputType;

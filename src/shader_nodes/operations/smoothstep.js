@@ -76,7 +76,13 @@ LGraphSmooth.prototype.onGetNullCode = function(slot, scope)
         return code;
     }
 
-    return LiteGraph.EMPTY_CODE;
+    // the value is not connected
+    return this.number_piece.getCode({
+        out_var:"float_"+this.id+""+ slot,
+        a:"0.000",
+        scope:scope,
+        order:this.order-1
+    });
 
 }
 

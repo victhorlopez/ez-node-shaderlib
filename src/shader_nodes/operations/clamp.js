@@ -52,7 +52,13 @@ LGraphClamp.prototype.onGetNullCode = function(slot, scope)
         return code;
     }
 
-    return LiteGraph.EMPTY_CODE;
+    // x is not connected
+    return this.number_piece.getCode({
+        out_var:"float_"+this.id+""+ slot,
+        a:"0.000",
+        scope:scope,
+        order:this.order-1
+    });
 
 }
 
@@ -68,6 +74,14 @@ LGraphClamp.prototype.onDrawBackground = function(ctx)
     if(!this.isInputConnected(2))
         this.inputs[2].label += "="+this.properties["max"].toFixed(3);
 
+}
+
+LGraphClamp.prototype.convertInputs = function(vars)
+{
+    // glsl accepts float limits with any value, otherwise the three need to have the same type
+    if(this.getConnectedType(1) == "float" && this.getConnectedType(2) == "float")
+        return vars;
+    return this.matchInputTypes(vars);
 }
 
 LiteGraph.extendClass(LGraphClamp,LGraph3ParamNode);

@@ -83,6 +83,27 @@ LGraphShader.prototype.getFullCode = function(slot, scope, modifier) {
             node.processInputCode(scope);
     }
     var code = this.getInputCode(slot) || LiteGraph.EMPTY_CODE; // 0 it's the color
+    return this.convertCode(slot, code);
+}
+
+// a node can be connected here before its own type is known, so the type may not be the one of the input
+LGraphShader.prototype.convertCode = function(slot, code) {
+    var name = code.getOutputVar();
+    if(!name)
+        return code;
+    var type = this.getConnectedType(slot);
+    var is_vector = this.inputs[slot].type == "vec3";
+    var converted = name;
+    if(is_vector && type == "float")
+        converted = "vec3("+name+")";
+    else if(is_vector && type == "vec2")
+        converted = "vec3("+name+", 0.0)";
+    else if(!is_vector && type != "float")
+        converted = name+".x";
+    if(converted == name)
+        return code;
+    code = code.clone();
+    code.output_var = converted;
     return code;
 }
 

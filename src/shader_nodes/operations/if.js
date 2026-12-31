@@ -62,15 +62,17 @@ LGraphIf.prototype.processInputCode = function(scope)
 
 
 
+    var out_type = this.getOutputType();
+    var zero = out_type+"(0.0)"; // for the results that are not connected
     var output_code = this.codes[0] = this.shader_piece.getCode(
         {
             out_var:"if_"+this.id,
-            out_type: this.getOutputType(),
+            out_type: out_type,
             a: A.getOutputVar() || "0.0",
             b: B.getOutputVar() || "0.0",
-            gt_out: gt.getOutputVar(),
-            lt_out: lt.getOutputVar(),
-            eq_out: eq.getOutputVar(),
+            gt_out: gt.getOutputVar() || zero,
+            lt_out: lt.getOutputVar() || zero,
+            eq_out: eq.getOutputVar() || zero,
             gt: gt_str[scope -1],
             lt: lt_str[scope -1],
             eq: eq_str[scope -1],

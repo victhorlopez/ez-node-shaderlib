@@ -25,6 +25,7 @@ LGraph1ParamNode.prototype.onExecute = function()
 
 LGraph1ParamNode.prototype.processInputCode = function(scope, priority_modifier)
 {
+    this.codes = []; // without its inputs the node has no code
 
     var code_A = this.getInputCode(0); // normal
 

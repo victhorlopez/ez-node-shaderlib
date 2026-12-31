@@ -36,6 +36,7 @@ LGraphVecToComps.prototype.onExecute = function()
 
 LGraphVecToComps.prototype.processInputCode = function(scope)
 {
+    this.codes = []; // without its inputs the node has no code
     var input_code = this.getInputCode(0);
 
     if(input_code){

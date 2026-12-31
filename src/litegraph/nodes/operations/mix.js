@@ -69,5 +69,5 @@ LGraphMix.prototype.onDrawBackground = function(ctx)
 }
 
 LiteGraph.extendClass(LGraphMix,LGraph3ParamNode);
-LiteGraph.registerNodeType("math/"+LGraphMix.title, LGraphMix);
+LiteGraph.registerShaderNodeType("math/"+LGraphMix.title, LGraphMix);
 

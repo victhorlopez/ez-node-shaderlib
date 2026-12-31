@@ -98,5 +98,5 @@ LGraphSmooth.prototype.convertInputs = function(vars)
 }
 
 LiteGraph.extendClass(LGraphSmooth,LGraph3ParamNode);
-LiteGraph.registerNodeType("math/"+LGraphSmooth.title, LGraphSmooth);
+LiteGraph.registerShaderNodeType("math/"+LGraphSmooth.title, LGraphSmooth);
 

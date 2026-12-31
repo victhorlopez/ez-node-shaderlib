@@ -20,5 +20,5 @@ LGraphFrac.desc = "fract of input";
 
 
 LiteGraph.extendClass(LGraphFrac,LGraph1ParamNode);
-LiteGraph.registerNodeType("math/"+LGraphFrac.title, LGraphFrac);
+LiteGraph.registerShaderNodeType("math/"+LGraphFrac.title, LGraphFrac);
 

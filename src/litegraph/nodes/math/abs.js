@@ -23,5 +23,5 @@ LGraphAbs.desc = "Abs of input";
 
 
 LiteGraph.extendClass(LGraphAbs,LGraph1ParamNode);
-LiteGraph.registerNodeType("math/"+LGraphAbs.title, LGraphAbs);
+LiteGraph.registerShaderNodeType("math/"+LGraphAbs.title, LGraphAbs);
 

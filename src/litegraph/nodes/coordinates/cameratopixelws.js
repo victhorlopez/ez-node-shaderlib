@@ -22,5 +22,5 @@ LGraphCamToPixelWS.prototype.processInputCode = function(scope)
     }); // I need to check texture id
 }
 
-LiteGraph.registerNodeType("coordinates/"+ LGraphCamToPixelWS.title , LGraphCamToPixelWS);
+LiteGraph.registerShaderNodeType("coordinates/"+ LGraphCamToPixelWS.title , LGraphCamToPixelWS);
 

@@ -86,4 +86,4 @@ LGraphConstVec4.prototype.callbackIsGlobal = function(  )
 }
 
 
-LiteGraph.registerNodeType("constants/"+LGraphConstVec4.title, LGraphConstVec4);
+LiteGraph.registerShaderNodeType("constants/"+LGraphConstVec4.title, LGraphConstVec4);

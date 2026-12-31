@@ -54,4 +54,4 @@ LGraphVecToComps.prototype.processInputCode = function(scope)
         this.codes[3] = v_chan;
     }
 }
-LiteGraph.registerNodeType("coordinates/"+LGraphVecToComps.title , LGraphVecToComps);
+LiteGraph.registerShaderNodeType("coordinates/"+LGraphVecToComps.title , LGraphVecToComps);

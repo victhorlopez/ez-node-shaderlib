@@ -22,5 +22,5 @@ LGraphSin.desc = "sine of input";
 
 
 LiteGraph.extendClass(LGraphSin,LGraph1ParamNode);
-LiteGraph.registerNodeType("math/"+LGraphSin.title, LGraphSin);
+LiteGraph.registerShaderNodeType("math/"+LGraphSin.title, LGraphSin);
 

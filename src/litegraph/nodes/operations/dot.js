@@ -18,8 +18,8 @@ LGraphDot.desc = "Dot product the inputs";
 
 
 // glsl needs both to have the same type
-LGraphDot.prototype.convertInputs = LGraphNode.prototype.matchInputTypes;
+LGraphDot.prototype.convertInputs = ShaderNode.prototype.matchInputTypes;
 
 LiteGraph.extendClass(LGraphDot,LGraphOperation);
-LiteGraph.registerNodeType("math/"+LGraphDot.title, LGraphDot);
+LiteGraph.registerShaderNodeType("math/"+LGraphDot.title, LGraphDot);
 

@@ -22,5 +22,5 @@ LGraphExp.desc = "Exp of input";
 
 
 LiteGraph.extendClass(LGraphExp,LGraph1ParamNode);
-LiteGraph.registerNodeType("math/"+LGraphExp.title, LGraphExp);
+LiteGraph.registerShaderNodeType("math/"+LGraphExp.title, LGraphExp);
 

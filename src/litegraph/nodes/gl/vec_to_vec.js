@@ -92,4 +92,4 @@ LGraphVecToVec.prototype.getInputType = function()
     return string_type;
 }
 
-LiteGraph.registerNodeType("coordinates/"+LGraphVecToVec.title , LGraphVecToVec);
+LiteGraph.registerShaderNodeType("coordinates/"+LGraphVecToVec.title , LGraphVecToVec);

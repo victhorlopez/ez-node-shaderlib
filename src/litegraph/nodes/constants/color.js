@@ -61,4 +61,4 @@ LGraphConstColor.prototype.callbackIsGlobal = function(  )
 
 }
 
-LiteGraph.registerNodeType("constants/"+LGraphConstColor.title, LGraphConstColor);
+LiteGraph.registerShaderNodeType("constants/"+LGraphConstColor.title, LGraphConstColor);

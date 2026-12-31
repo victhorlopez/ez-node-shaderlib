@@ -48,6 +48,6 @@ LGraphUVs.prototype.setValue = function(v1,v2)
     this.setFloatValue(this.properties["VTiling"],v2);
 };
 
-LiteGraph.registerNodeType("coordinates/"+LGraphUVs.title , LGraphUVs);
+LiteGraph.registerShaderNodeType("coordinates/"+LGraphUVs.title , LGraphUVs);
 
 

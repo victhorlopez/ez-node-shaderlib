@@ -60,5 +60,5 @@ LGraphCubemap.prototype.onGetNullCode = function(slot)
     }
 }
 
-LiteGraph.registerNodeType("texture/"+LGraphCubemap.title, LGraphCubemap );
+LiteGraph.registerShaderNodeType("texture/"+LGraphCubemap.title, LGraphCubemap );
 window.LGraphCubemap = LGraphCubemap;

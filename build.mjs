@@ -46,11 +46,14 @@ const bundles = [
         ],
     },
     {
-        // The nodes, and what they change in litegraph
+        // The nodes, and the graph and the canvas for them
         output: 'ez-node-shaderlib.litegraph.js',
         roots: ['src/litegraph'],
         files: [
+            'src/litegraph/helpers.js',
+            'src/litegraph/shader_node.js',
             'src/litegraph/shader_graph.js',
+            'src/litegraph/shader_graph_canvas.js',
             'src/litegraph/nodes/1param_node.js',
             'src/litegraph/nodes/2param_node.js',
             'src/litegraph/nodes/3param_node.js',
@@ -66,7 +69,7 @@ const bundles = [
             'src/litegraph/nodes/coordinates/pixelnormalws.js',
             'src/litegraph/nodes/coordinates/uvs.js',
             'src/litegraph/nodes/coordinates/vertexposws.js',
-            'src/litegraph/nodes/core/shader_node.js',
+            'src/litegraph/nodes/core/output.js',
             'src/litegraph/nodes/gl/comps_to_vec.js',
             'src/litegraph/nodes/gl/texturesample.js',
             'src/litegraph/nodes/gl/texturesamplecube.js',

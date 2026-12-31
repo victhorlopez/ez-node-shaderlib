@@ -62,5 +62,5 @@ LGraphFresnel.prototype.processInputCode = function(scope)
 //
 //}
 
-LiteGraph.registerNodeType("math/"+LGraphFresnel.title, LGraphFresnel);
+LiteGraph.registerShaderNodeType("math/"+LGraphFresnel.title, LGraphFresnel);
 

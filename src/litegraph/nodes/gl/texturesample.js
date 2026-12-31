@@ -175,5 +175,5 @@ LGraphTexture.prototype.onGetNullCode = function(slot)
 }
 
 
-LiteGraph.registerNodeType("texture/"+LGraphTexture.title, LGraphTexture );
+LiteGraph.registerShaderNodeType("texture/"+LGraphTexture.title, LGraphTexture );
 window.LGraphTexture = LGraphTexture;

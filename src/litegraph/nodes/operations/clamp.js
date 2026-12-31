@@ -85,5 +85,5 @@ LGraphClamp.prototype.convertInputs = function(vars)
 }
 
 LiteGraph.extendClass(LGraphClamp,LGraph3ParamNode);
-LiteGraph.registerNodeType("math/"+LGraphClamp.title, LGraphClamp);
+LiteGraph.registerShaderNodeType("math/"+LGraphClamp.title, LGraphClamp);
 

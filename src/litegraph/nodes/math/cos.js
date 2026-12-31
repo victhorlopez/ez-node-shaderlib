@@ -21,5 +21,5 @@ LGraphCos.desc = "cosine of input";
 
 
 LiteGraph.extendClass(LGraphCos,LGraph1ParamNode);
-LiteGraph.registerNodeType("math/"+LGraphCos.title, LGraphCos);
+LiteGraph.registerShaderNodeType("math/"+LGraphCos.title, LGraphCos);
 

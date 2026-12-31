@@ -99,4 +99,4 @@ LGraphIf.prototype.configure = function(info)
     this.inputs[1].types = {float:1};
 }
 
-LiteGraph.registerNodeType("math/"+LGraphIf.title , LGraphIf);
+LiteGraph.registerShaderNodeType("math/"+LGraphIf.title , LGraphIf);

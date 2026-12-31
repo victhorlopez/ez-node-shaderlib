@@ -26,6 +26,6 @@ LGraphDepth.prototype.processInputCode = function()
     this.codes[0] = this.shader_piece.getCode({order:this.order}); // I need to check texture id
 }
 
-LiteGraph.registerNodeType("coordinates/"+LGraphDepth.title, LGraphDepth);
+LiteGraph.registerShaderNodeType("coordinates/"+LGraphDepth.title, LGraphDepth);
 
 

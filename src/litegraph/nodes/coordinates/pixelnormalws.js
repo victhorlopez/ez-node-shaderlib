@@ -22,5 +22,5 @@ LGraphPixelNormalWS.prototype.processInputCode = function(scope)
     }); // I need to check texture id
 }
 
-LiteGraph.registerNodeType("coordinates/"+LGraphPixelNormalWS.title, LGraphPixelNormalWS);
+LiteGraph.registerShaderNodeType("coordinates/"+LGraphPixelNormalWS.title, LGraphPixelNormalWS);
 

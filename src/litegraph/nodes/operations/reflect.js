@@ -43,5 +43,5 @@ LGraphReflect.prototype.processInputCode = function(scope)
 
 }
 
-LiteGraph.registerNodeType("math/"+LGraphReflect.title, LGraphReflect);
+LiteGraph.registerShaderNodeType("math/"+LGraphReflect.title, LGraphReflect);
 

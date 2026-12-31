@@ -152,4 +152,4 @@ LGraphShader.prototype.assembleShader = function() {
     return shader;
 }
 
-LiteGraph.registerNodeType("core/"+ LGraphShader.title ,LGraphShader);
+LiteGraph.registerShaderNodeType("core/"+ LGraphShader.title ,LGraphShader);

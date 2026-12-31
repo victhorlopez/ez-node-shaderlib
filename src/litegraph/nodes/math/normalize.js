@@ -22,5 +22,5 @@ LGraphNormnalize.desc = "normalize of input";
 
 
 LiteGraph.extendClass(LGraphNormnalize,LGraph1ParamNode);
-LiteGraph.registerNodeType("math/"+LGraphNormnalize.title, LGraphNormnalize);
+LiteGraph.registerShaderNodeType("math/"+LGraphNormnalize.title, LGraphNormnalize);
 

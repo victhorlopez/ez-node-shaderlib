@@ -5,11 +5,19 @@ Writes the code of a shader from a graph of nodes. It is the part of [ez-shader-
 
  * `src/core` assembles the code from pieces. It does not need litegraph, a renderer or a page, so it also works in Node.
  * `src/targets` has what changes from one engine to another: `webgl` (GLSL ES 1.0) and `three` (three.js, GLSL ES 3.0).
- * `src/litegraph` has the nodes for [litegraph.js](https://github.com/jagenjo/litegraph.js), and the changes that they need in it.
+ * `src/litegraph` has the nodes for [litegraph.js](https://github.com/jagenjo/litegraph.js), and the graph and the canvas for them.
 
 Usage
 -----
-Load `litegraph.js`, `dist/ez-node-shaderlib.core.js` and `dist/ez-node-shaderlib.litegraph.js`, in that order. The last one changes litegraph for the whole page.
+Load `litegraph.js`, `dist/ez-node-shaderlib.core.js` and `dist/ez-node-shaderlib.litegraph.js`, in that order. Litegraph is not modified, so other graphs of the page work as always.
+
+    var graph = new ShaderGraph();                        // instead of LGraph
+    var canvas = new ShaderGraphCanvas("#canvas", graph); // instead of LGraphCanvas
+    var color = LiteGraph.createNode("constants/Color");
+    var output = LiteGraph.createNode("core/Output");
+    graph.add(color);
+    graph.add(output);
+    color.connect(0, output, 0);
 
     var shader = graph.generateShader(EZShaderLib.targets.three);
     // shader.vertex_code, shader.fragment_code, shader.samplers and shader.globals
@@ -17,6 +25,10 @@ Load `litegraph.js`, `dist/ez-node-shaderlib.core.js` and `dist/ez-node-shaderli
     // file.name and file.content
 
 The nodes do not load images by themselves: replace `LiteGraph.shader_textures`, see `src/litegraph/nodes/gl/texturesample.js`.
+
+Adding a node
+-----
+Register it with `LiteGraph.registerShaderNodeType`, that also gives it the methods of `ShaderNode`. The files of `src/litegraph/nodes` are examples.
 
 Adding a target
 -----

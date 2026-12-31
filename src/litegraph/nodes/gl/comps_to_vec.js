@@ -83,4 +83,4 @@ LGraphCompsToVec.prototype.onInputConnect = LGraphCompsToVec.prototype.updateOut
 
 
 
-LiteGraph.registerNodeType("coordinates/"+LGraphCompsToVec.title , LGraphCompsToVec);
+LiteGraph.registerShaderNodeType("coordinates/"+LGraphCompsToVec.title , LGraphCompsToVec);

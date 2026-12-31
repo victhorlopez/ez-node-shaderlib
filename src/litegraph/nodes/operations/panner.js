@@ -68,5 +68,5 @@ LGraphPanner.prototype.onGetNullCode = function(slot, scope)
 
 }
 
-LiteGraph.registerNodeType("math/"+LGraphPanner.title, LGraphPanner);
+LiteGraph.registerShaderNodeType("math/"+LGraphPanner.title, LGraphPanner);
 

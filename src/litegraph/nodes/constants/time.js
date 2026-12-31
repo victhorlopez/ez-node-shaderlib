@@ -28,4 +28,4 @@ LGraphTime.prototype.processInputCode = function(scope)
     this.codes[0] = this.shader_piece.getCode({order:this.order, scope:scope}); // need to check scope
 }
 
-LiteGraph.registerNodeType("constants/"+LGraphTime.title , LGraphTime);
+LiteGraph.registerShaderNodeType("constants/"+LGraphTime.title , LGraphTime);

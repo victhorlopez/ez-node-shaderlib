@@ -1,8 +1,8 @@
 /**
  * Everything the shader editor needs from litegraph that upstream does not have.
  *
- * src/litegraph.js is an unmodified copy of https://github.com/jagenjo/litegraph.js, keep it that way so
- * it can be updated with a merge. Change its behaviour here, before any node is registered: registerNodeType
+ * src/litegraph.js is a copy of https://github.com/jagenjo/litegraph.js where only the exports at the end are
+ * different, to work with require(). Do not add more changes to it, so it can be updated with a merge. Change its behaviour here, before any node is registered: registerNodeType
  * copies the methods of LGraphNode into each node class.
  */
 (function(){

@@ -36,6 +36,7 @@ LGraph1ParamNode.prototype.processInputCode = function(scope, priority_modifier)
                 a:code_A.getOutputVar(),
                 scope:scope,
                 out_type:this.getOutputType(),
+                in_type:this.getConnectedType(0),
                 order:this.order
             }
         ); // output var must be fragment

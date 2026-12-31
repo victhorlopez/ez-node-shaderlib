@@ -296,7 +296,7 @@ ShaderNode.prototype.connectByType = function(slot, target_node)
     if(!target_node.is_shader_node)
         return LGraphNode.prototype.connectByType.apply(this, arguments);
     for(var i = 0; target_node.inputs && i < target_node.inputs.length; ++i)
-        if(target_node.inputs[i].link == null && target_node.acceptsConnection(this, output, i))
+        if(target_node.inputs[i].link == null && (!target_node.isInputVisible || target_node.isInputVisible(i)) && target_node.acceptsConnection(this, output, i))
             return this.connect(slot, target_node, i);
     return null;
 };

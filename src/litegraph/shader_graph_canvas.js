@@ -53,7 +53,32 @@ function accepts(node, slot, origin_node, output)
 
 // While a link is dragged the slots that do not accept it are drawn dimmed. Only the type is
 // given to isValidConnection, so the ones that are not compatible are drawn with a type that is never valid.
+ShaderGraphCanvas.prototype.draw = function()
+{
+    // before, because the ones that are out of the view are not drawn, and that depends on their size
+    if(this.graph)
+        this.graph._nodes.forEach(function(node){
+            if(node.updateInputs)
+                node.updateInputs();
+        });
+    return LGraphCanvas.prototype.draw.apply(this, arguments);
+};
+
 ShaderGraphCanvas.prototype.drawNode = function(node, ctx)
+{
+    this.drawNodeSlots(node, ctx);
+    if(!node.isInputUsed || node.flags.collapsed)
+        return;
+    ctx.save();
+    ctx.globalAlpha = 0.65 * this.editor_alpha;
+    ctx.fillStyle = node.bgcolor || LiteGraph.NODE_DEFAULT_BGCOLOR;
+    for(var i = 0; i < node.inputs.length; ++i)
+        if(node.isInputVisible(i) && !node.isInputUsed(i))
+            ctx.fillRect(1, node.getConnectionPos(true, i)[1] - node.pos[1] - LiteGraph.NODE_SLOT_HEIGHT * 0.5, node.size[0] - 2, LiteGraph.NODE_SLOT_HEIGHT);
+    ctx.restore();
+};
+
+ShaderGraphCanvas.prototype.drawNodeSlots = function(node, ctx)
 {
     var other = this.connecting_node;
     if(!other || (!this.connecting_output && !this.connecting_input))

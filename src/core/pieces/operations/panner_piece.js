@@ -11,11 +11,7 @@ function PPanner () {
 PPanner.prototype.getVertexCode = function (out_var, input, time, dx, dy, scope, out_type) {
     var time = time == "" ? "u_time" : time;
     if(scope == CodePiece.VERTEX || scope == CodePiece.BOTH){
-        var code = out_type+" " +out_var+" = "+input+";\n" +
-            "      "+out_var+".x += "+dx+" * "+time+";\n" +
-            "      "+out_var+".y += "+dy+" * "+time+";\n";// +
-            //"      "+out_var+" = fract("+out_var+");\n";
-        return code;
+        return EZShaderLib.target.panner(out_type, out_var, input, dx, dy, time);
     }
     return "";
 }
@@ -23,11 +19,7 @@ PPanner.prototype.getVertexCode = function (out_var, input, time, dx, dy, scope,
 PPanner.prototype.getFragmentCode = function (out_var, input, time, dx, dy, scope, out_type) {
     var time = time == "" ? "u_time" : time;
     if(scope == CodePiece.FRAGMENT || scope == CodePiece.BOTH){
-        var code = out_type+" " +out_var+" = "+input+";\n" +
-            "      "+out_var+".x += "+dx+" * "+time+";\n" +
-            "      "+out_var+".y += "+dy+" * "+time+";\n";// +
-            //"      "+out_var+" = fract("+out_var+");\n";
-        return code;
+        return EZShaderLib.target.panner(out_type, out_var, input, dx, dy, time);
     }
     return "";
 }

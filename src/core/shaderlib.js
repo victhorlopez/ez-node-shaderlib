@@ -65,6 +65,15 @@ EZShaderLib.getGlobalValue = function(global)
     return Array.isArray(value) ? value.map(Number) : Number(value);
 };
 
+// From the sRGB colors that people choose to linear ones. The fourth number, alpha, does not change.
+EZShaderLib.toLinear = function(color)
+{
+    return color.map(function(value, i){
+        value = Number(value);
+        return i > 2 ? value : value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+    });
+};
+
 // The code is indexed by this hash and written in its order, so changing it changes the generated shaders
 function hashString(s)
 {

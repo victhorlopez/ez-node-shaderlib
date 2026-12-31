@@ -6,14 +6,16 @@ var PTextureSampleCube = {};
 PTextureSampleCube.id = "texture_sample_cube";
 PTextureSampleCube.includes = {};
 
-PTextureSampleCube.getVertexCode = function (output, input, texture_id) {
+PTextureSampleCube.getVertexCode = function (output, input, texture_id, scope) {
+    if(EZShaderLib.target.cubes_in_vertex && scope == CodePiece.VERTEX)
+        return this.getFragmentCode(output, input, texture_id);
     return "";
 }
 
 PTextureSampleCube.getFragmentCode = function (output, input, texture_id) {
     if(!input)
         throw("input for sample cube not defined")
-    var code = "vec4 " + output + " = " + EZShaderLib.target.sampleCube(texture_id, input) + ";\n";
+    var code = EZShaderLib.target.declare("vec4", output, EZShaderLib.target.sampleCube(texture_id, input));
     return code;
 }
 
@@ -26,6 +28,8 @@ PTextureSampleCube.getCode = function (params) {
     var order = params.hasOwnProperty("order") ? params.order : Number.MAX_VALUE;
     var vertex = new CodePiece(order);
     vertex.setBody(this.getVertexCode(out_var, input, texture_id, scope));
+    if(EZShaderLib.target.cubes_in_vertex)
+        vertex.addHeaderLine("uniform samplerCube "+texture_id+";\n");
     vertex.setIncludesFromMap(PTextureSampleCube.includes);
 
     var fragment = new CodePiece(order);

@@ -1,7 +1,6 @@
 /**
- * A target says how to write what is different in each engine. The pieces and ShaderConstructor use:
+ * The dialects of GLSL have the methods of glsl.js, and add this for ShaderConstructor:
  *
- *   label                     name shown to people
  *   vertex_header             first lines of the vertex shader
  *   fragment_header           first lines of the fragment shader
  *   attribute                 keyword of the vertex attributes
@@ -12,15 +11,13 @@
  *   model, mvp                the model matrix, and the one that goes from the model to the screen
  *   eye                       uniform with the position of the camera, in world space
  *   output                    variable with the final color
- *   sample2D(id, uv)          reads a texture
- *   sampleCube(id, dir)       reads a cubemap
- *   exportFile(shader, flags) returns {name, content}, what is given to the user
+ *   sample2D, sampleCube, exportFile
  *
  * The rest of the uniforms (u_time, u_light_dir...) have the same name in all of them.
  */
 
 // WebGL 1, with the names that litegl.js gives to the attributes and ez-render to the uniforms
-EZShaderLib.targets.webgl = {
+EZShaderLib.targets.webgl = Object.assign({}, EZShaderLib.glsl, {
     label: "WebGL",
 
     vertex_header: "precision mediump float;\n",
@@ -55,19 +52,21 @@ EZShaderLib.targets.webgl = {
                 "export const fragmentShader = " + toTemplateLiteral(shader.fragment_code) + ";\n"
         };
     }
-};
+});
 
 function toTemplateLiteral(code)
 {
     return "`" + code.replace(/[\\`]|\$\{/g, "\\$&") + "`";
 }
 
-function exportTextures(shader)
+function exportTextures(shader, textures)
 {
-    var textures = {};
-    shader.samplers.forEach(function(sampler){
-        textures[sampler.uniform] = {name: sampler.name, cube: sampler.cube};
-    });
+    if(!textures){
+        textures = {};
+        shader.samplers.forEach(function(sampler){
+            textures[sampler.uniform] = {name: sampler.name, cube: sampler.cube};
+        });
+    }
     return "// Textures of the shader, by uniform. They are not included.\n" +
         "export const textures = " + JSON.stringify(textures, null, 4) + ";\n\n";
 }

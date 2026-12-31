@@ -12,20 +12,14 @@ function PFresnel () {
 
 PFresnel.prototype.getVertexCode = function (output_var,  normal, exp, scope) {
     if(scope == CodePiece.VERTEX || scope == CodePiece.BOTH){
-        var normal = normal || "v_normal";
-        var code = "float fresnel_"+output_var+" = dot("+normal+", -view_dir);\n" +
-        "      float "+output_var+" = pow( 1.0 - clamp(fresnel_"+output_var+",0.0,1.0), "+exp+");\n";
-        return code;
+        return EZShaderLib.target.fresnel(output_var, normal || "v_normal", exp);
     }
     return "";
 }
 
 PFresnel.prototype.getFragmentCode = function (output_var,  normal, exp, scope) {
     if(scope == CodePiece.FRAGMENT || scope == CodePiece.BOTH){
-        var normal = normal || "normal";
-        var code = "float fresnel_"+output_var+" = dot("+normal+", -view_dir);\n" +
-            "      float "+output_var+" = pow( 1.0 - clamp(fresnel_"+output_var+",0.0,1.0), "+exp+");\n";
-        return code;
+        return EZShaderLib.target.fresnel(output_var, normal || "normal", exp);
     }
     return "";
 }

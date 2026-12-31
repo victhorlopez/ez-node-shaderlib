@@ -21,19 +21,19 @@ PVecToVec.prototype.getCastedVar = function(output_var, out_type, in_type, value
 
     if(in_vec > out_vec){
         if(out_type == "float")
-            return value +".x;\n";
+            return value +".x";
         if(out_type == "vec2")
-            return value +".xy;\n";
+            return value +".xy";
         if(out_type == "vec3")
-            return value +".xyz;\n";
+            return value +".xyz";
         if(out_type == "vec4")
-            return value +".xyzw;\n";
+            return value +".xyzw";
     } else {
         var r = out_type +"("+value;
         for(var i = 0; i < (out_vec - in_vec); ++i){
             r +=", 0.0";
         }
-        r +=");\n";
+        r +=")";
         return r;
     }
 
@@ -43,7 +43,7 @@ PVecToVec.prototype.getCastedVar = function(output_var, out_type, in_type, value
 
 PVecToVec.prototype.getVertexCode = function (output_var, out_type, in_type, value, scope) {
     if(scope == CodePiece.VERTEX || scope == CodePiece.BOTH){
-        var code = out_type+" " +output_var+" = " + this.getCastedVar(output_var, out_type, in_type, value);
+        var code = EZShaderLib.target.declare(out_type, output_var, this.getCastedVar(output_var, out_type, in_type, value));
         return code;
     }
     return "";
@@ -51,7 +51,7 @@ PVecToVec.prototype.getVertexCode = function (output_var, out_type, in_type, val
 
 PVecToVec.prototype.getFragmentCode = function (output_var, out_type, in_type, value, scope) {
     if(scope == CodePiece.FRAGMENT || scope == CodePiece.BOTH){
-        var code = out_type+" " +output_var+" = " + this.getCastedVar(output_var, out_type, in_type, value);
+        var code = EZShaderLib.target.declare(out_type, output_var, this.getCastedVar(output_var, out_type, in_type, value));
         return code;
     }
     return "";

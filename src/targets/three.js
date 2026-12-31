@@ -1,7 +1,7 @@
 // three.js, as a RawShaderMaterial. It is GLSL ES 3.0: three.js only works with WebGL 2, and the
 // derivatives used by the normal maps are not available there with GLSL ES 1.0.
 // The matrices and cameraPosition are given by three.js. It also adds the #version line.
-EZShaderLib.targets.three = {
+EZShaderLib.targets.three = Object.assign({}, EZShaderLib.glsl, {
     label: "three.js",
 
     vertex_header: "precision highp float;\n",
@@ -86,4 +86,4 @@ EZShaderLib.targets.three = {
                 "const fragmentShader = " + toTemplateLiteral(shader.fragment_code) + ";\n"
         };
     }
-};
+});

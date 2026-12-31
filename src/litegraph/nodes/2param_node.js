@@ -42,6 +42,7 @@ LGraph2ParamNode.prototype.processInputCode = function(scope)
             b:vars[1],
             scope:scope,
             out_type:this.getOutputType(),
+            in_type:this.getConnectedType(0) == "float" ? this.getConnectedType(1) : this.getConnectedType(0),
             order:this.order
             }); // output var must be fragment
         // if the alpha is an input, otherwise hardcoded

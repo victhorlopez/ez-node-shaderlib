@@ -48,3 +48,36 @@ test('uniforms are read from the code', () => {
     assert.equal(uniforms.u_image_texture, 'sampler2D');
     assert.equal(uniforms.u_light_dir, 'vec3');
 });
+
+test('every target is a complete adapter', () => {
+    const names = [...Object.keys(lib.glsl), 'label', 'sample2D', 'sampleCube', 'exportFile'];
+    for (const [id, target] of Object.entries(lib.targets)) {
+        assert.deepEqual(names.filter((name) => !(name in target)), [], id);
+    }
+});
+
+// The code of a node material, with a number connected to an input
+function createMaterial(input, value, material = 'physical') {
+    const target = lib.targets['three-nodes'];
+    return lib.withTarget(target, () => {
+        const piece = new lib.CodePiece(1);
+        piece.setBody(target.declare('float', 'value_1', value));
+        const code = input === 'vertex offset' ? new lib.ShaderCode(piece, new lib.CodePiece(1), 'value_1')
+            : new lib.ShaderCode(new lib.CodePiece(1), piece, 'value_1');
+        return target.createShader(material, { [input]: code });
+    });
+}
+
+test('node materials only use the inputs that they have', () => {
+    assert.match(createMaterial('roughness', '0.5').material_code, /material\.roughnessNode = value_1;/);
+    assert.doesNotMatch(createMaterial('roughness', '0.5', 'phong').material_code, /value_1/);
+    assert.match(createMaterial('vertex offset', '0.5').material_code, /material\.positionNode = /);
+    assert.match(createMaterial('albedo', '0.5', 'unknown').material_code, /MeshPhongNodeMaterial/);
+});
+
+test('graphs can not add their own javascript', () => {
+    for (const value of ['alert(1)', '1); alert(1); (1', 'uv', 'float.constructor("x")', '`x`', '"x"', 'float[0]', 'window', '1;\nalert(1)', '1 // x',
+        'float(1).toVar().constructor']) {
+        assert.throws(() => createMaterial('albedo', value), Error, value);
+    }
+});

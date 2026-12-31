@@ -81,3 +81,44 @@ test('graphs can not add their own javascript', () => {
         assert.throws(() => createMaterial('albedo', value), Error, value);
     }
 });
+
+test('refraction is added to the albedo, unless the graph uses transmission', () => {
+    const target = lib.targets['three-nodes'];
+    const create = (...inputs) => lib.withTarget(target, () => {
+        const codes = {};
+        inputs.forEach((input, i) => {
+            const piece = new lib.CodePiece(i);
+            const type = input === 'albedo' || input === 'emission' ? 'vec4' : 'float';
+            piece.setBody(target.declare(type, `value_${i}`, type === 'vec4' ? 'vec4(0.5,0.5,0.5,1.0)' : '0.5'));
+            codes[input] = new lib.ShaderCode(new lib.CodePiece(i), piece, `value_${i}`);
+        });
+        return target.createShader('physical', codes).material_code;
+    });
+    const added = create('albedo', 'refraction', 'emission', 'thickness');
+    assert.match(added, /material\.emissiveNode = add\(value_2\.xyz, refraction_color\);/);
+    assert.match(added, /div\(1\.0, value_1\)\), value_3\)/);
+    assert.equal(added.match(/material\.emissiveNode/g).length, 1);
+    assert.doesNotMatch(added, /transmission|material\.thickness/);
+    for (const code of [create('refraction'), create('albedo', 'refraction', 'transmission')]) {
+        assert.match(code, /material\.transmission(Node)? = /);
+        assert.doesNotMatch(code, /refraction_color/);
+    }
+});
+
+test('the functions of the patterns are only written if they are used', () => {
+    const { glsl, targets } = lib;
+    assert.match(glsl.helper('voronoi'), /vec3 voronoi\(/);
+    const nodes = targets['three-nodes'];
+    const create = (code) => lib.withTarget(nodes, () => {
+        const piece = new lib.CodePiece(1);
+        piece.setBody(code);
+        return nodes.createShader('basic', { albedo: new lib.ShaderCode(new lib.CodePiece(1), piece, 'value_1') });
+    });
+    const noise = create(nodes.noise('value_1', 'v_coord', '5.000', '3.0', '0.0'));
+    assert.match(noise.material_code, /const fractalNoise = /);
+    assert.doesNotMatch(noise.material_code, /voronoi/);
+    assert.ok(noise.imports.includes('Fn') && !noise.imports.includes('fractalNoise'));
+    assert.equal(new Set(noise.imports).size, noise.imports.length);
+    assert.match(create(nodes.voronoi('value_1', 'v_coord', '5.000', '0.0', '1.000')).material_code, /const voronoi = Fn/);
+    assert.doesNotMatch(create(nodes.declare('float', 'value_1', '0.5')).material_code, /Fn\(/);
+});

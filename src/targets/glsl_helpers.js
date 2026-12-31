@@ -1,0 +1,74 @@
+// Functions that some nodes call, for every dialect of GLSL. The ones of three_nodes.js do the same, so the patterns do not
+// change with the target: a change here has to be done there too.
+EZShaderLib.glsl_helpers = {
+
+    // Sum of `octaves` of gradient noise, in 0..1
+    fractalNoise: "vec3 noiseGradient(vec3 p) {\n" +
+        "      p = fract(p * vec3(0.1031, 0.1030, 0.0973));\n" +
+        "      p += dot(p, p.yxz + 33.33);\n" +
+        "      return fract((p.xxy + p.yxx) * p.zyx) * 2.0 - 1.0;\n" +
+        "}\n" +
+        "float gradientNoise(vec3 p) {\n" +
+        "      vec3 i = floor(p);\n" +
+        "      vec3 f = fract(p);\n" +
+        "      vec3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);\n" +
+        ["0.0", "1.0"].map(function(z){
+            return "      float n" + z.charAt(0) + " = mix(" + ["0.0", "1.0"].map(function(y){
+                return "mix(" + ["0.0", "1.0"].map(function(x){
+                    var corner = "vec3(" + [x, y, z].join(", ") + ")";
+                    return "dot(noiseGradient(i + " + corner + "), f - " + corner + ")";
+                }).join(", ") + ", u.x)";
+            }).join(",\n            ") + ", u.y);\n";
+        }).join("") +
+        "      return mix(n0, n1, u.z);\n" +
+        "}\n" +
+        "float fractalNoise(vec3 p, float octaves) {\n" +
+        "      float sum = 0.0;\n" +
+        "      float total = 0.0;\n" +
+        "      float amplitude = 1.0;\n" +
+        "      for (int i = 0; i < 6; i++) {\n" +
+        "            if (float(i) >= octaves) break;\n" +
+        "            sum += amplitude * gradientNoise(p);\n" +
+        "            total += amplitude;\n" +
+        "            amplitude *= 0.5;\n" +
+        "            p = p * 2.0 + 17.3;\n" +
+        "      }\n" +
+        "      return clamp(0.5 + 0.9 * sum / total, 0.0, 1.0);\n" +
+        "}\n",
+
+    // x: distance to the nearest point, y: distance to the edge of the cell, z: random number of the cell
+    voronoi: "vec3 voronoiHash(vec2 cell) {\n" +
+        "      vec3 p = fract(cell.xyx * vec3(0.1031, 0.1030, 0.0973));\n" +
+        "      p += dot(p, p.yzx + 33.33);\n" +
+        "      return fract((p.xxy + p.yzz) * p.zyx);\n" +
+        "}\n" +
+        "vec2 voronoiPoint(vec2 cell, float time, float jitter) {\n" +
+        "      return 0.5 + 0.5 * jitter * sin(time + 6.2831853 * voronoiHash(cell).xy);\n" +
+        "}\n" +
+        "vec3 voronoi(vec2 p, float time, float jitter) {\n" +
+        "      vec2 cell = floor(p);\n" +
+        "      vec2 f = fract(p);\n" +
+        "      vec2 nearest = vec2(8.0);\n" +
+        "      vec2 nearest_cell = vec2(0.0);\n" +
+        "      for (int y = -1; y <= 1; y++)\n" +
+        "      for (int x = -1; x <= 1; x++) {\n" +
+        "            vec2 g = vec2(float(x), float(y));\n" +
+        "            vec2 r = g + voronoiPoint(cell + g, time, jitter) - f;\n" +
+        "            if (dot(r, r) < dot(nearest, nearest)) {\n" +
+        "                  nearest = r;\n" +
+        "                  nearest_cell = g;\n" +
+        "            }\n" +
+        "      }\n" +
+        "      // https://iquilezles.org/articles/voronoilines/\n" +
+        "      float edge = 8.0;\n" +
+        "      for (int y = -2; y <= 2; y++)\n" +
+        "      for (int x = -2; x <= 2; x++) {\n" +
+        "            vec2 g = nearest_cell + vec2(float(x), float(y));\n" +
+        "            vec2 r = g + voronoiPoint(cell + g, time, jitter) - f;\n" +
+        "            vec2 side = r - nearest;\n" +
+        "            if (dot(side, side) > 0.00001)\n" +
+        "                  edge = min(edge, dot(0.5 * (nearest + r), normalize(side)));\n" +
+        "      }\n" +
+        "      return vec3(length(nearest), edge, voronoiHash(cell + nearest_cell).z);\n" +
+        "}\n"
+};

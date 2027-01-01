@@ -1,6 +1,5 @@
-require('../formula_node');
-
-(function(){
+import { PFormula } from '../../../core/index.js';
+import { registerFormulaNode } from '../formula_node.js';
 
 var number = PFormula.number;
 var SMALL = "0.00001"; // to not divide by 0
@@ -66,5 +65,3 @@ registerFormulaNode("color/HSLToRGB", {
         return ["vec3", w.target.operation("+", w.op("vec3", "*", w.op("vec3", "-", color, "0.5"), amount), c + ".z")];
     }
 });
-
-})();

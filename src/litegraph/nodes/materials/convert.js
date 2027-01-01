@@ -1,3 +1,6 @@
+import { EZShaderLib, ShaderCode } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 // The inputs of Output accept several types, but what a material gives has always the same one. It adds no lines to the code.
 function LGraphConvert()
 {

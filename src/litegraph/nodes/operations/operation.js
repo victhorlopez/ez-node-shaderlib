@@ -1,7 +1,8 @@
-require('2param_node');
+import { PConstant } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { LGraph2ParamNode } from '../2param_node.js';
 
-
-function LGraphOperation()
+export function LGraphOperation()
 {
     this.output_types = this.output_types || null;
     this.out_extra_info = this.out_extra_info || {types_list: {float:1},   use_t:1};
@@ -85,5 +86,3 @@ LGraphOperation.prototype.onDrawBackground = function(ctx)
 
 
 LiteGraph.extendClass(LGraphOperation,LGraph2ParamNode);
-
-

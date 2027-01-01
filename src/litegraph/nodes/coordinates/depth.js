@@ -1,3 +1,5 @@
+import { PDepth } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
 
 function LGraphDepth()
 {
@@ -27,5 +29,3 @@ LGraphDepth.prototype.processInputCode = function()
 }
 
 LiteGraph.registerShaderNodeType("coordinates/"+LGraphDepth.title, LGraphDepth);
-
-

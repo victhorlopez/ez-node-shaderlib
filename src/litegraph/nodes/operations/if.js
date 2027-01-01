@@ -1,3 +1,6 @@
+import { LGraphNode } from '../../litegraph.js';
+import { EZShaderLib, PIf, ShaderCode } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
 
 //Constant
 function LGraphIf()

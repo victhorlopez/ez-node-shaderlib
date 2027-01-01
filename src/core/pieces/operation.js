@@ -1,6 +1,6 @@
-require(CodePiece);
-declare(POperation);
-
+import { CodePiece } from '../code_piece.js';
+import { ShaderCode } from '../shader_code.js';
+import { EZShaderLib } from '../shaderlib.js';
 
 // object representing glsl 2 param function
 function POperation (type, op) {
@@ -58,5 +58,3 @@ EZShaderLib.CodeLib["add"] = new POperation (undefined, "+");
 EZShaderLib.CodeLib["sub"] = new POperation (undefined, "-");
 EZShaderLib.CodeLib["mul"] = new POperation (undefined, "*");
 EZShaderLib.CodeLib["div"] = new POperation (undefined, "/");
-
-

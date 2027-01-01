@@ -1,3 +1,6 @@
+import { PUVs } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 //UVS
 function LGraphUVs()
 {
@@ -49,5 +52,3 @@ LGraphUVs.prototype.setValue = function(v1,v2)
 };
 
 LiteGraph.registerShaderNodeType("coordinates/"+LGraphUVs.title , LGraphUVs);
-
-

@@ -9,7 +9,15 @@ Writes the code of a shader from a graph of nodes. It is the part of [ez-shader-
 
 Usage
 -----
-Load `litegraph.js`, `dist/ez-node-shaderlib.core.js` and `dist/ez-node-shaderlib.litegraph.js`, in that order. Litegraph is not modified, so other graphs of the page work as always.
+They are modules. `litegraph.js` is a plain script, so it has to be in the page before them. Litegraph is not modified, so other graphs of the page work as always.
+
+    <script src="litegraph.js"></script>
+    <script type="module">
+        import { EZShaderLib } from "./dist/ez-node-shaderlib.core.js";
+        import { ShaderGraph, ShaderGraphCanvas } from "./dist/ez-node-shaderlib.litegraph.js";
+    </script>
+
+The one of the core is enough to only write shaders, and it does not need litegraph. `npm run build` makes both files, they are not in git.
 
     var graph = new ShaderGraph();                        // instead of LGraph
     var canvas = new ShaderGraphCanvas("#canvas", graph); // instead of LGraphCanvas
@@ -46,11 +54,12 @@ The graph keeps a copy in `graph.materials`, and it is saved with it. `src/liteg
 Adding a node
 -----
 Register it with `LiteGraph.registerShaderNodeType`, that also gives it the methods of `ShaderNode`. The files of `src/litegraph/nodes` are examples.
+Import `LiteGraph` from `src/litegraph/helpers.js`, and add the new file to `src/litegraph/nodes/index.js`, that has the order of the palette.
 Write what it is for in `src/litegraph/node_help.js`: people read it, and also the agents that make graphs.
 
 Adding a target
 -----
-Write a file in `src/targets`. `glsl.js` explains the methods that every target has. The pieces only use them, so they never have to
+Write a file in `src/targets`, and import it in `src/core/index.js`. `glsl.js` explains the methods that every target has. The pieces only use them, so they never have to
 know which target is running: what is different in an engine goes in its target, not in the pieces.
 
 A dialect of GLSL starts from `EZShaderLib.glsl` and changes what it needs, like `webgl.js`. Another language writes all of them, like
@@ -58,5 +67,5 @@ A dialect of GLSL starts from `EZShaderLib.glsl` and changes what it needs, like
 
 Building and testing
 -----
-Needs Node.js, nothing to install. `npm run build` writes `dist`, and `npm test` checks that it is up to date and tests the core.
-New source files must be added to the list in `build.mjs`.
+Needs Node.js, and `npm install`, except inside ez-shader-editor, that already has what it needs. `npm run build` writes `dist`, and `npm test` tests the core.
+Each file imports what it uses. `npm run lint`, that is also in `npm test`, finds the names that are not imported.

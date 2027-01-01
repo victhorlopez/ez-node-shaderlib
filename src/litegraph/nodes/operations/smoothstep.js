@@ -1,5 +1,6 @@
-
-require('3param_node');
+import { PConstant } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { LGraph3ParamNode } from '../3param_node.js';
 
 function LGraphSmooth()
 {
@@ -99,4 +100,3 @@ LGraphSmooth.prototype.convertInputs = function(vars)
 
 LiteGraph.extendClass(LGraphSmooth,LGraph3ParamNode);
 LiteGraph.registerShaderNodeType("math/"+LGraphSmooth.title, LGraphSmooth);
-

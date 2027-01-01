@@ -1,4 +1,6 @@
-require('texturesample');
+import { CodePiece, EZShaderLib, PFormula, PNormalLocal, PPixelNormalWS, PVertexPosLocal, PVertexPosWS } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { LGraphTexture } from './texturesample.js';
 
 // An image that is projected from the three axes. It has the properties and the outputs of TextureSample
 function LGraphTriplanar()

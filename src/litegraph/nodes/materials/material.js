@@ -1,7 +1,11 @@
+import { LiteGraph } from '../../helpers.js';
+import { ShaderGraph } from '../../shader_graph.js';
+import { ShaderNode } from '../../shader_node.js';
+
 /**
  * Another graph, used as a node. Its copy is in graph.materials, see material_expansion.js. Its global nodes are properties here.
  */
-function LGraphMaterial()
+export function LGraphMaterial()
 {
     this.addShaderInput("UVs","vec2", {vec2:1});
     this.addShaderOutput("material","Material", {Material:1}); // everything that it has, for Output and MaterialMix
@@ -141,4 +145,3 @@ LGraphMaterial.prototype.onDblClick = function()
 };
 
 LiteGraph.registerShaderNodeType("materials/"+LGraphMaterial.title, LGraphMaterial);
-window.LGraphMaterial = LGraphMaterial;

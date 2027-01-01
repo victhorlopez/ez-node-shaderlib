@@ -1,7 +1,6 @@
-require(CodePiece);
-declare(P1ParamFunc);
-
-
+import { CodePiece } from '../code_piece.js';
+import { ShaderCode } from '../shader_code.js';
+import { EZShaderLib } from '../shaderlib.js';
 
 function P1ParamFunc (type, name) {
     this.type = type;

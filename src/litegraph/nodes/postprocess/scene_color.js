@@ -1,14 +1,8 @@
-var scene_color_piece = new PProcedural("scene_color", "sceneColor", null, {v_coord:1});
+import { PProcedural } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { getSceneCode } from './scene_code.js';
 
-// The code of a node that reads the scene where its first input says, or in the same place without it
-function getSceneCode(node, piece, name, args, scope)
-{
-    var uvs = node.getInputCode(0);
-    var code = piece.getCode({out_var:node.getVarName(name), args:[uvs ? uvs.getOutputVar() : "v_coord"].concat(args), scope:scope, order:node.order});
-    if(uvs)
-        code.merge(uvs);
-    return code;
-}
+var scene_color_piece = new PProcedural("scene_color", "sceneColor", null, {v_coord:1});
 
 function LGraphSceneColor()
 {

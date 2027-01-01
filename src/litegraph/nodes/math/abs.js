@@ -1,6 +1,5 @@
-
-require('1param_node');
-
+import { LiteGraph } from '../../helpers.js';
+import { LGraph1ParamNode } from '../1param_node.js';
 
 function LGraphAbs()
 {
@@ -24,4 +23,3 @@ LGraphAbs.desc = "The value without its sign";
 
 LiteGraph.extendClass(LGraphAbs,LGraph1ParamNode);
 LiteGraph.registerShaderNodeType("math/"+LGraphAbs.title, LGraphAbs);
-

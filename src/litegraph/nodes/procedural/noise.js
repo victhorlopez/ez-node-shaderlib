@@ -1,5 +1,9 @@
+import { PProcedural, PUVs } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { ShaderNode } from '../../shader_node.js';
+
 // The coordinates of the patterns, the ones of the mesh if there is nothing connected
-function getPatternInputs(node, scope)
+export function getPatternInputs(node, scope)
 {
     var coordinate = node.getInputCode(0) || PUVs.getCode({order:node.order-1, scope:scope});
     var time = node.getInputCode(1); // it does not move without it
@@ -16,10 +20,10 @@ function getPatternInputs(node, scope)
 }
 
 // With a vec3, like a position, they are solid: they do not need texture coordinates
-var pattern_coordinates = {vec2:1, vec3:1};
+export var pattern_coordinates = {vec2:1, vec3:1};
 
 // graphs saved before only accepted a vec2
-function updatePatternInput()
+export function updatePatternInput()
 {
     ShaderNode.prototype.onConfigure.call(this);
     this.inputs[0].types = pattern_coordinates;

@@ -1,7 +1,8 @@
-require('1param_node');
+import { PFormula } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { LGraph1ParamNode } from '../1param_node.js';
 
 // Small calculations that many graphs need, with one input
-(function(){
 
 var any_type = {types_list: {float:1, vec3:1, vec4:1, vec2:1}, use_t:1};
 var number = PFormula.number;
@@ -107,5 +108,3 @@ addFormulaNode("math/ColorOverflow", "What a channel has over its limit goes to 
     extra = getExtra(blue, p.limit_blue);
     return ["vec3", "vec3(" + w.op("float", "+", red, extra) + "," + w.op("float", "+", green, extra) + "," + blue + ")"];
 }, {vec3:1});
-
-})();

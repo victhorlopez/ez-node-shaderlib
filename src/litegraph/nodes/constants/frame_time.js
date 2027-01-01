@@ -1,3 +1,5 @@
+import { PFrameTime } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
 
 //Constant
 function LGraphFrameTime()

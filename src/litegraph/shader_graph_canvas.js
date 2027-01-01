@@ -1,15 +1,16 @@
+import { LGraphCanvas, LiteGraph } from './litegraph.js';
+import { ShaderNode } from './shader_node.js';
+
 /**
  * The canvas for a ShaderGraph
  */
-function ShaderGraphCanvas(canvas, graph, options)
+export function ShaderGraphCanvas(canvas, graph, options)
 {
     LGraphCanvas.call(this, canvas, graph, options);
 }
 
 // LGraph.attachCanvas only takes a canvas with the constructor LGraphCanvas, so it is not replaced
 ShaderGraphCanvas.prototype = Object.create(LGraphCanvas.prototype);
-
-(function(){
 
 // a graph just opened is shown from its origin
 ShaderGraphCanvas.prototype.clear = function()
@@ -320,5 +321,3 @@ ShaderGraphCanvas.prototype.getNodeMenuOptions = function(node)
         return !(option ? hidden[option.content] : options[i-1] && hidden[options[i-1].content]);
     });
 };
-
-})();

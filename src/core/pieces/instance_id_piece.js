@@ -1,8 +1,8 @@
-require(CodePiece);
-declare(PInstanceID);
+import { CodePiece } from '../code_piece.js';
+import { ShaderCode } from '../shader_code.js';
 
 // The number of the copy of the mesh that is being drawn, from 0. It is always 0 if there is only one.
-var PInstanceID = {};
+export var PInstanceID = {};
 
 PInstanceID.id = "instance_id";
 PInstanceID.includes = {v_instance:1};

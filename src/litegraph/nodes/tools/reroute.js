@@ -1,3 +1,6 @@
+import { LGraphNode } from '../../litegraph.js';
+import { LiteGraph } from '../../helpers.js';
+
 /**
  * A point of a link, to take it around other nodes or to divide it near where it is used. It accepts any type, also materials.
  * It is not in the shader: what it is connected to is used instead, see ShaderGraph.bypassReroutes.

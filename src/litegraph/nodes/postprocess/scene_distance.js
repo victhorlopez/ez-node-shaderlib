@@ -1,3 +1,7 @@
+import { PProcedural } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { getSceneCode } from './scene_code.js';
+
 var scene_distance_piece = new PProcedural("scene_distance", "sceneDistanceAt", null, {v_coord:1});
 
 // SceneDepth is for a surface, and it only reads what is behind it. This one can look at other places, to find the edges

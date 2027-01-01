@@ -1,3 +1,6 @@
+import { CodePiece, EZShaderLib, ShaderCode } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 // These two are only in the temporary graphs of material_expansion.js
 
 // The channels of a material, calculated in a function. What is connected to its inputs, except UVs, is the code of the function.

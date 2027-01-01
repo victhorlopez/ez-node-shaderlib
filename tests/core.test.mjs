@@ -1,9 +1,7 @@
 // The core has to work in Node: without a page, litegraph or a renderer. Run with: node --test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-
-const lib = createRequire(import.meta.url)('../dist/ez-node-shaderlib.core.js');
+import { EZShaderLib as lib } from '../src/core/index.js';
 
 // A color that comes from a texture, moved by the vertex offset
 function createShader(target) {

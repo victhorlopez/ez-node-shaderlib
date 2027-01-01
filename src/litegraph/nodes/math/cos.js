@@ -1,5 +1,5 @@
-
-require('1param_node');
+import { LiteGraph } from '../../helpers.js';
+import { LGraph1ParamNode } from '../1param_node.js';
 
 function LGraphCos()
 {
@@ -22,4 +22,3 @@ LGraphCos.desc = "Cosine, in radians";
 
 LiteGraph.extendClass(LGraphCos,LGraph1ParamNode);
 LiteGraph.registerShaderNodeType("math/"+LGraphCos.title, LGraphCos);
-

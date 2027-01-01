@@ -1,5 +1,5 @@
-
-require('1param_node');
+import { LiteGraph } from '../../helpers.js';
+import { LGraph1ParamNode } from '../1param_node.js';
 
 function LGraphNormnalize()
 {
@@ -23,4 +23,3 @@ LGraphNormnalize.desc = "The same direction with length 1";
 
 LiteGraph.extendClass(LGraphNormnalize,LGraph1ParamNode);
 LiteGraph.registerShaderNodeType("math/"+LGraphNormnalize.title, LGraphNormnalize);
-

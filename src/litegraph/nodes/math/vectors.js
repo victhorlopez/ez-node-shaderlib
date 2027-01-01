@@ -1,4 +1,5 @@
-require('../formula_node');
+import { PPixelNormalWS } from '../../../core/index.js';
+import { registerFormulaNode } from '../formula_node.js';
 
 registerFormulaNode("math/Cross", {
     desc: "A vector that is perpendicular to the other two",

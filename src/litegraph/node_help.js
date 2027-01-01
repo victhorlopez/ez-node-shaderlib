@@ -1,3 +1,6 @@
+import { LiteGraph } from './helpers.js';
+import './nodes/index.js';
+
 /**
  * What each node is for, longer than its `desc`. It is for the people that use the nodes and for the agents that build graphs, that
  * only know what is written here. The editor joins it with the slots and the properties that the node really has.
@@ -10,7 +13,6 @@
  *
  * A new node in the palette has to be here, there is a test for it.
  */
-(function(){
 
 var ANY = "a number or a vector. All the vectors of a node have the same size";
 
@@ -364,5 +366,3 @@ addHelp("materials/MaterialMix", {use: "Two materials with a mask, for all their
     outputs: [["material", "for `material` of Output"]], properties: {alpha: "the mask if nothing is connected"}});
 addHelp("tools/Reroute", {use: "Only to keep a large graph tidy, it changes nothing",
     inputs: [["input", "anything", true]], outputs: [["output", "the same"]]});
-
-})();

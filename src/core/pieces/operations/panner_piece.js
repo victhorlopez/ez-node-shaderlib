@@ -1,9 +1,8 @@
-require(CodePiece);
-declare(PPanner);
+import { CodePiece } from '../../code_piece.js';
+import { ShaderCode } from '../../shader_code.js';
+import { EZShaderLib } from '../../shaderlib.js';
 
-
-
-function PPanner () {
+export function PPanner () {
     this.id = "panner";
     this.includes = {u_time:1};
 }
@@ -47,4 +46,3 @@ PPanner.prototype.getCode = function ( params) {
 
     return new ShaderCode(vertex, fragment, out_var);
 }
-

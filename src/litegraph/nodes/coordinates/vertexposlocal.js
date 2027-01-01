@@ -1,3 +1,6 @@
+import { PVertexPosLocal } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 function LGraphVertexPosLocal()
 {
     this.addShaderOutput("vec3","vec3", {vec3:1});

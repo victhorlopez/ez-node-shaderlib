@@ -1,9 +1,9 @@
+import { ShaderGraph } from './shader_graph.js';
+
 /**
  * What a graph makes: the material of a mesh, or a post-process, that changes the image of the whole scene. It is saved in
  * graph.kind, and without it a graph is a material. Each kind has its own output node, and some nodes only work in one of them.
  */
-(function(){
-
 var KINDS = {
     material: {output: "core/Output"},
     postprocess: {output: "postprocess/ScreenOutput"}
@@ -50,5 +50,3 @@ ShaderGraph.prototype.checkKind = function()
     if(node)
         throw new Error(node.type.split("/").pop() + " only works in a " + (kind == "postprocess" ? "material" : "post-process"));
 };
-
-})();

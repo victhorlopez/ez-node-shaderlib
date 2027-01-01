@@ -1,3 +1,7 @@
+import { PProcedural } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { getPatternInputs, pattern_coordinates, updatePatternInput } from './noise.js';
+
 function LGraphVoronoi()
 {
     this.addShaderOutput("distance","float", {float:1});

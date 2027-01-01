@@ -1,12 +1,14 @@
+import { CodePiece } from './code_piece.js';
+import { EZShaderLib } from './shaderlib.js';
+
 /**
  * Created by vik on 26/01/2015.
  */
 
-require('./code_piece');
 
 
 
-function ShaderCode(vertex, fragment, out_var)
+export function ShaderCode(vertex, fragment, out_var)
 {
     this.vertex = vertex || new CodePiece();
     this.fragment = fragment || new CodePiece();

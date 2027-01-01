@@ -2,7 +2,7 @@
  * Core of ez-node-shaderlib: assembles the code of a shader from pieces. It knows nothing about litegraph,
  * the renderer or the page, so it also works in Node.
  */
-var EZShaderLib = {};
+export var EZShaderLib = {};
 
 EZShaderLib.CodeLib = {}; // pieces of the glsl functions and operators, by name
 EZShaderLib.targets = {}; // languages the code can be written in, by id, see src/targets
@@ -94,7 +94,7 @@ EZShaderLib.replaceValues = function(code, replace)
 };
 
 // The code is indexed by this hash and written in its order, so changing it changes the generated shaders
-function hashString(s)
+export function hashString(s)
 {
     var hash = 0;
     for(var i = 0; i < s.length; i++){

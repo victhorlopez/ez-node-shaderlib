@@ -1,7 +1,8 @@
-require('../formula_node');
+import { PFormula, PUVs } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { ShaderNode } from '../../shader_node.js';
 
 // Patterns that repeat in the texture coordinates, and shapes. They are made with the operations of the target, see PFormula.
-(function(){
 
 var number = PFormula.number;
 
@@ -232,5 +233,3 @@ registerPatternNode("procedural/Shape", {
         return ["vec4", "vec4(" + [mask, distance, "0.0", "0.0"].join(",") + ")"];
     }
 });
-
-})();

@@ -1,3 +1,7 @@
+import { EZShaderLib } from '../core/shaderlib.js';
+import './glsl.js';
+import { exportTextures, getInstancesComment, toTemplateLiteral } from './webgl.js';
+
 // three.js, as a RawShaderMaterial. It is GLSL ES 3.0: three.js only works with WebGL 2, and the
 // derivatives used by the normal maps are not available there with GLSL ES 1.0.
 // The matrices and cameraPosition are given by three.js. It also adds the #version line.

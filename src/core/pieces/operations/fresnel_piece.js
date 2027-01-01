@@ -1,11 +1,8 @@
+import { CodePiece } from '../../code_piece.js';
+import { ShaderCode } from '../../shader_code.js';
+import { EZShaderLib } from '../../shaderlib.js';
 
-
-require(CodePiece);
-declare(PFresnel);
-
-
-
-function PFresnel () {
+export function PFresnel () {
     this.id = "fresnel";
     this.includes = {u_model: 1, a_normal: 1, v_normal: 1, view_dir:1};
 }

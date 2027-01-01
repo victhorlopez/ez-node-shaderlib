@@ -1,11 +1,12 @@
-require(CodePiece);
-declare(PProcedural);
+import { CodePiece } from '../../code_piece.js';
+import { ShaderCode } from '../../shader_code.js';
+import { EZShaderLib } from '../../shaderlib.js';
 
 /**
  * Pieces of the nodes that calculate a pattern. `method` is the method of the target that writes it, and `helper` the
  * function that it calls, if any, or a list of them if it needs others.
  */
-function PProcedural(id, method, helper, includes)
+export function PProcedural(id, method, helper, includes)
 {
     this.id = id;
     this.getBodyCode = function(args){ return EZShaderLib.target[method].apply(EZShaderLib.target, args); };

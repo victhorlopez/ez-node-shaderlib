@@ -1,8 +1,7 @@
+import { CodePiece } from '../../code_piece.js';
+import { ShaderCode } from '../../shader_code.js';
 
-require(CodePiece);
-declare(PDepth);
-
-var PDepth = {};
+export var PDepth = {};
 
 PDepth.id = "depth";
 PDepth.includes = {depth:1, v_pos:1};

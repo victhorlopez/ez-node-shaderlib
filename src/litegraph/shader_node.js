@@ -1,7 +1,9 @@
+import { LGraphNode, LiteGraph } from './litegraph.js';
+
 /**
  * Base of the nodes that generate code. Register them with LiteGraph.registerShaderNodeType.
  */
-function ShaderNode(title)
+export function ShaderNode(title)
 {
     this._ctor(title);
 }
@@ -9,8 +11,6 @@ function ShaderNode(title)
 ShaderNode.prototype = Object.create(LGraphNode.prototype, {constructor: {value: ShaderNode}});
 
 ShaderNode.prototype.is_shader_node = true;
-
-(function(){
 
 //*********************************************************************************
 // ShaderNode: shader state
@@ -447,5 +447,3 @@ ShaderNode.prototype.processNodePath = function()
 
     this.node_path = (this.outputs || []).map(function(){ return path; });
 };
-
-})();

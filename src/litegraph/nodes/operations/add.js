@@ -1,5 +1,5 @@
-require('./operation');
-
+import { LiteGraph } from '../../helpers.js';
+import { LGraphOperation } from './operation.js';
 
 function LGraphAddOp()
 {
@@ -19,4 +19,3 @@ LGraphAddOp.desc = "A plus B";
 
 LiteGraph.extendClass(LGraphAddOp,LGraphOperation);
 LiteGraph.registerShaderNodeType("math/"+LGraphAddOp.title, LGraphAddOp);
-

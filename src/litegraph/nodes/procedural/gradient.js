@@ -1,3 +1,8 @@
+import { LGraphNode } from '../../litegraph.js';
+import { EZShaderLib, PFormula } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { ShaderNode } from '../../shader_node.js';
+
 // Colors in some positions, mixed between them
 function LGraphGradient()
 {

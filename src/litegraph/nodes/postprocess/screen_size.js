@@ -1,3 +1,6 @@
+import { PProcedural } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 var screen_size_piece = new PProcedural("screen_size", "screenSize");
 
 function LGraphScreenSize()

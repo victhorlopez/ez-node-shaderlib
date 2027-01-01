@@ -1,8 +1,7 @@
-require(ShaderCode);
-require(CodePiece);
-declare(PFrameTime);
+import { CodePiece } from '../code_piece.js';
+import { ShaderCode } from '../shader_code.js';
 
-var PFrameTime = {};
+export var PFrameTime = {};
 
 PFrameTime.id = "frame_time";
 PFrameTime.includes = {u_frame_time:1};

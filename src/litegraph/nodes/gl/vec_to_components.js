@@ -1,3 +1,4 @@
+import { LiteGraph } from '../../helpers.js';
 
 //Constant
 function LGraphVecToComps()

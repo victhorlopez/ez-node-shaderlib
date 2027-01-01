@@ -1,9 +1,8 @@
 // The post-process of the three.js target. Run with: node --test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
+import { EZShaderLib as lib } from '../src/core/index.js';
 
-const lib = createRequire(import.meta.url)('../dist/ez-node-shaderlib.core.js');
 const target = lib.targets['three-nodes'];
 
 function create(body, output, includes = { v_coord: 1 }, header = []) {

@@ -1,3 +1,8 @@
+import { LiteGraph } from './litegraph.js';
+import { EZShaderLib } from '../core/index.js';
+import { ShaderGraph } from './shader_graph.js';
+import { ShaderNode } from './shader_node.js';
+
 /**
  * Materials inside other graphs. The graph has a copy of each one in `materials`, as {name: {source, graph}}, and its Material
  * nodes say which one they use. Before writing the shader, a temporary graph is made with the nodes of the materials in the
@@ -6,7 +11,6 @@
  * What a material gives is a bundle of channels: the connected inputs of its Output node, by name. In the temporary graph each
  * channel is {from: [node id, slot], type, actual}. `actual` is the type of the slot, that may have to be converted to `type`.
  */
-(function(){
 
 var MATERIAL = "materials/Material", MIX = "materials/MaterialMix", OUTPUT = "core/Output", REROUTE = "tools/Reroute", UVS = "coordinates/TextureCoords";
 var MAX_NODES = 5000; // a small file can have materials inside of materials that are millions of nodes
@@ -742,5 +746,3 @@ ShaderGraph.prototype.getUsedMaterials = function()
     });
     return materials;
 };
-
-})();

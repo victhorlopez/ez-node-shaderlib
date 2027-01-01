@@ -1,9 +1,9 @@
-require(CodePiece);
-declare(PReflected);
-
+import { CodePiece } from '../../code_piece.js';
+import { ShaderCode } from '../../shader_code.js';
+import { EZShaderLib } from '../../shaderlib.js';
 
 // object representing glsl 2 param function
-function PReflected () {
+export function PReflected () {
     this.id = "reflected_vector";
     this.includes = {v_pos:1, v_normal:1, u_eye: 1, v_coord:1, camera_to_pixel_ws:1};
 }
@@ -35,7 +35,3 @@ PReflected.prototype.getCode = function (params) {
 
     return new ShaderCode(vertex, fragment, "reflected_vector");
 }
-
-
-
-

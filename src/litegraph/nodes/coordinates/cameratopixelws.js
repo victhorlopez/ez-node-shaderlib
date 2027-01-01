@@ -1,3 +1,6 @@
+import { PCameraToPixelWS } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 //UVS
 function LGraphCamToPixelWS()
 {
@@ -23,4 +26,3 @@ LGraphCamToPixelWS.prototype.processInputCode = function(scope)
 }
 
 LiteGraph.registerShaderNodeType("coordinates/"+ LGraphCamToPixelWS.title , LGraphCamToPixelWS);
-

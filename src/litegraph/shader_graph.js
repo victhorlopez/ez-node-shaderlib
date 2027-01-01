@@ -1,7 +1,10 @@
+import { LGraph, LiteGraph } from './litegraph.js';
+import { EZShaderLib } from '../core/index.js';
+
 /**
  * A graph that generates shaders. It dispatches the event contentChange in the document when it changes.
  */
-function ShaderGraph(o)
+export function ShaderGraph(o)
 {
     LGraph.call(this, o);
 }
@@ -45,8 +48,6 @@ ShaderGraph.prototype.getShaderNodes = function()
 {
     return this._nodes_in_order.filter(function(node){ return node.is_shader_node; });
 };
-
-(function(){
 
 // What the code already has after the prefix of a node: reflect_dir and fresnel_dot
 var used_names = ["dir", "dot"];
@@ -100,8 +101,6 @@ ShaderGraph.prototype.updateVarNames = function()
             this.globals[id].name = node.getVarName(node.outputs[0].type);
     }
 };
-
-})();
 
 /**
  * Updates the types of all the nodes and marks in red the links between types that do not match

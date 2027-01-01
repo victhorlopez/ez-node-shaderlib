@@ -1,3 +1,7 @@
+import { CodePiece, EZShaderLib } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { LGraphShader } from '../core/output.js';
+
 // The Output of a post-process
 function LGraphScreenOutput()
 {

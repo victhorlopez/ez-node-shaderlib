@@ -13,7 +13,7 @@ import { ShaderNode } from './shader_node.js';
 // They have the same value everywhere, or show it already
 var WITHOUT_PREVIEW = {};
 ["core/Output", "postprocess/ScreenOutput", "postprocess/ScreenSize", "constants/Color", "constants/Number", "constants/FrameTime", "constants/Time", "constants/InstanceID",
-    "constants/ConstVec2", "constants/ConstVec3", "constants/ConstVec4", "coordinates/InstanceGrid",
+    "constants/ConstVec2", "constants/ConstVec3", "constants/ConstVec4", "coordinates/InfiniteFloor", "coordinates/InstanceGrid",
     "coordinates/Depth", "coordinates/FrontFacing", "texture/TextureSample", "texture/TextureSampleCube",
     "materials/Convert", "materials/MeshNormal", "tools/Reroute"].forEach(function(type){ WITHOUT_PREVIEW[type] = true; });
 

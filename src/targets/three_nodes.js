@@ -348,6 +348,7 @@ var VERTEX_VARIABLES = [
     ["v_instance", [], ["const v_instance = float(instanceIndex);"]],
     ["v_local_normal", [], ["const v_local_normal = normalLocal;"]],
     ["view_dir", ["v_pos"], ["const view_dir = normalize(sub(v_pos, cameraPosition));"]],
+    ["local_eye", [], ["const local_eye = mul(modelWorldMatrixInverse, vec4(cameraPosition, 1.0)).xyz;"]],
     ["depth", ["v_pos"], ["const depth = v_pos.z;"]],
     ["screen_pos", ["v_pos"], ["const screen_point = getScreenPosition(mul(cameraViewMatrix, vec4(v_pos, 1.0)).xyz, cameraProjectionMatrix);",
         "const screen_pos = vec2(screen_point.x, sub(1.0, screen_point.y));"]],
@@ -827,6 +828,7 @@ EZShaderLib.targets["three-nodes"] = {
         var world = "transformDirection(" + normal + ",modelWorldMatrix)";
         return is_vertex ? world : "negateOnBackSide(" + world + ")";
     },
+    localEye: function() { return "local_eye"; }, // one of VERTEX_VARIABLES
     worldNormalHeader: function() { return ""; },
     helper: function() { return ""; }, // createShader adds the ones of HELPERS
     reflectedVector: function() { return this.declare("vec3", "reflected_vector", "reflect(view_dir,normal)"); },

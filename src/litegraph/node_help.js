@@ -131,6 +131,11 @@ addHelp("coordinates/SceneDepth", {use: "For water and for the foam where it tou
 addHelp("coordinates/InstanceGrid", {use: "Places the copies of the mesh. Write Columns x Rows in `instances` of Output, and connect `position` to `vertex offset`, added to any other movement",
     outputs: [["position", "a vec3 for `vertex offset`"], ["column", "number of the column of the copy, from 0"], ["row", "number of its row, from 0"]],
     properties: {Columns: "copies in x", Rows: "copies in z", Spacing: "distance between them. The meshes measure about 1"}});
+addHelp("coordinates/InfiniteFloor", {use: "A sea, a desert or any ground that reaches the horizon, with few copies of a flat mesh that looks up, like `floor`. Write Copies x Copies in `instances` of Output and connect `offset` to `vertex offset`, added to any other movement. " +
+        "What is drawn on it has to use `position`, also Waves. Far away the details are smaller than a pixel: fade them with Depth",
+    outputs: [["position", "where each point of the floor is, in the space of the object. It is the same in the vertices and in the pixels"], ["offset", "a vec3 for `vertex offset`"]],
+    properties: {Copies: "copies in each side, an odd number: 5 needs 25 instances", Mesh_size: "side of the mesh. `floor` measures 3", Distance: "how far it reaches, in each direction",
+        Follow_camera: "the floor goes with the camera, so it has no end. What is drawn on it stays in its place"}});
 addHelp("coordinates/CompsToVec", {use: "Makes a vector from numbers, like a vec2 for the coordinates of a pattern or a vec3 to move the vertices. It has as many as the last one connected",
     inputs: [["x", "a number"], ["y", "a number"], ["z", "a number"], ["v", "a number, the fourth one"]],
     outputs: [["result", "a vec2 with x and y, a vec3 with z too, and a vec4 with v. What is not connected before the last one is 0"]]});

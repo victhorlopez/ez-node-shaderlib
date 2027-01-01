@@ -11,6 +11,7 @@ import './color/colors.js';
 import './coordinates/cameratopixelws.js';
 import './coordinates/depth.js';
 import './coordinates/front_facing.js';
+import './coordinates/infinite_floor.js';
 import './coordinates/instance_grid.js';
 import './coordinates/normal_local.js';
 import './coordinates/pixelnormalws.js';

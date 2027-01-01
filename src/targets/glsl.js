@@ -40,6 +40,7 @@ var glsl_locals = {
  *   helper(name)                   code of a function that the ones above call, or nothing if the target adds it by itself
  *   materialFunction(call)         the function of a material that is inside another graph, see material_call.js. Returns {name, code, call}:
  *                                  the function and the line that calls it
+ *   volumeFunction(call)           the function with the density of a Volume, see material_call.js. Returns the same as materialFunction
  *   getInputDefault(name, material)   value of an input of Output that is not connected, when a material that has it is mixed
  *                                  with one that does not. The same number for the three channels of a color
  *   screen_effects                 only with createPostProcess: the names of the effects that screenEffect can write. The nodes say what
@@ -87,6 +88,8 @@ EZShaderLib.glsl = {
                 call.name + "(" + args.join(", ") + ");\n"
         };
     },
+
+    volumeFunction: function() { throw new Error("Volume only works in node materials"); },
 
     declare: function(type, name, value) { return type + " " + name + " = " + value + ";\n"; },
     uniform: function(type, name) { return "uniform " + type + " " + name + ";\n"; },

@@ -12,7 +12,7 @@ import { exportTextures, getInstancesComment } from './webgl.js';
 var LIT = ["albedo", "normal", "emission", "alpha", "alpha clip", "vertex offset", "ao"];
 var STANDARD = LIT.concat("metalness", "roughness");
 var PHYSICAL = STANDARD.concat("specular", "refraction", "clearcoat", "clearcoat roughness", "sheen", "sheen roughness",
-    "iridescence", "transmission", "thickness");
+    "iridescence", "transmission", "thickness", "anisotropy", "anisotropy angle");
 var MATERIALS = {
     standard: {label: "Standard", type: "MeshStandardNodeMaterial", inputs: STANDARD},
     physical: {label: "Physical", type: "MeshPhysicalNodeMaterial", inputs: PHYSICAL},
@@ -63,7 +63,7 @@ var FUNCTIONS = ["float", "vec2", "vec3", "vec4", "texture", "cubeTexture", "add
 
 // Values of the materials of three.js for the inputs that are not connected, the others are 1
 var DEFAULTS = {"emission": 0, "vertex offset": 0, "metalness": 0, "refraction": 1.5, "clearcoat": 0, "clearcoat roughness": 0, "sheen": 0,
-    "iridescence": 0, "transmission": 0, "thickness": 0, "gloss": 30, "subsurface color": 0, "subsurface distortion": 0.1,
+    "iridescence": 0, "anisotropy": 0, "anisotropy angle": 0, "transmission": 0, "thickness": 0, "gloss": 30, "subsurface color": 0, "subsurface distortion": 0.1,
     "subsurface ambient": 0, "subsurface attenuation": 0.1, "subsurface power": 2, "subsurface scale": 10};
 
 // Functions that are not in three.js, they are only written if they are used. The same as the ones of glsl_helpers.js, so the
@@ -348,6 +348,7 @@ var VERTEX_VARIABLES = [
     ["v_instance", [], ["const v_instance = float(instanceIndex);"]],
     ["v_local_normal", [], ["const v_local_normal = normalLocal;"]],
     ["view_dir", ["v_pos"], ["const view_dir = normalize(sub(v_pos, cameraPosition));"]],
+    ["local_eye", [], ["const local_eye = mul(modelWorldMatrixInverse, vec4(cameraPosition, 1.0)).xyz;"]],
     ["depth", ["v_pos"], ["const depth = v_pos.z;"]],
     ["screen_pos", ["v_pos"], ["const screen_point = getScreenPosition(mul(cameraViewMatrix, vec4(v_pos, 1.0)).xyz, cameraProjectionMatrix);",
         "const screen_pos = vec2(screen_point.x, sub(1.0, screen_point.y));"]],
@@ -827,6 +828,7 @@ EZShaderLib.targets["three-nodes"] = {
         var world = "transformDirection(" + normal + ",modelWorldMatrix)";
         return is_vertex ? world : "negateOnBackSide(" + world + ")";
     },
+    localEye: function() { return "local_eye"; }, // one of VERTEX_VARIABLES
     worldNormalHeader: function() { return ""; },
     helper: function() { return ""; }, // createShader adds the ones of HELPERS
     reflectedVector: function() { return this.declare("vec3", "reflected_vector", "reflect(view_dir,normal)"); },
@@ -996,6 +998,10 @@ EZShaderLib.targets["three-nodes"] = {
         if(vars.specular)
             assigned.push(material === MATERIALS.phong ? "material.specularNode = vec3(" + vars.specular + ");"
                 : "material.specularIntensityNode = " + vars.specular + ";");
+        if(vars.anisotropy) // three.js wants a vector in the surface: its direction is where the highlight is long, and its length the strength
+            assigned.push("material.anisotropyNode = " + (vars["anisotropy angle"]
+                ? "mul(vec2(cos(mul(" + vars["anisotropy angle"] + ", 0.0174533)), sin(mul(" + vars["anisotropy angle"] + ", 0.0174533))), " + vars.anisotropy + ")"
+                : "vec2(" + vars.anisotropy + ", 0.0)") + ";");
         if(vars.gloss)
             assigned.push("material.shininessNode = " + vars.gloss + ";");
         if(vars["alpha clip"])

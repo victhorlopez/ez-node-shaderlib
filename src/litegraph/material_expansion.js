@@ -334,6 +334,16 @@ Expansion.prototype.mix = function(info, a, b, alpha)
     return channels;
 };
 
+// The links if Output only had the material of the node `shown`
+Expansion.prototype.showOnly = function(data, links)
+{
+    var output = data.nodes.filter(function(info){ return info.type == OUTPUT; })[0];
+    if(!output)
+        return links;
+    var slot = output.inputs.findIndex(function(input){ return input.name == "material"; });
+    return links.filter(function(link){ return link.to[0] != output.id; }).concat({from: [this.shown, 0], to: [output.id, slot]});
+};
+
 /**
  * Adds the nodes of a graph, and the ones of its materials
  * @param {Object} data a saved graph
@@ -352,6 +362,8 @@ Expansion.prototype.addGraph = function(data, inside)
             return !!from && data.nodes.some(function(info){ return info.id == from[0] && from[1] == 0 && (info.type == MATERIAL || info.type == MIX); });
         });
     var links = readLinks(data);
+    if(!inside && this.shown !== undefined)
+        links = this.showOnly(data, links);
     links.forEach(function(link){ (incoming[link.to[0]] = incoming[link.to[0]] || {})[link.to[1]] = link; });
     data.nodes.forEach(function(info){ infos[info.id] = info; });
 
@@ -598,13 +610,15 @@ ShaderGraph.createTemporary = function(data)
  * The same graph with the nodes of its materials, to write the shader
  * @method expandMaterials
  * @param {Object} target one of EZShaderLib.targets
+ * @param {Number} shown the id of a Material or MaterialMix node, to have only its material in Output [optional]
  * @return {ShaderGraph} null if there is nothing to expand
  */
-ShaderGraph.prototype.expandMaterials = function(target)
+ShaderGraph.prototype.expandMaterials = function(target, shown)
 {
     if(!this._nodes.some(function(node){ return node.type == MATERIAL || node.type == MIX || node.type == REROUTE; }))
         return null;
     var expansion = new Expansion(this, target);
+    expansion.shown = shown;
     var graph = ShaderGraph.createTemporary(expansion.run());
     graph.shader_target = this.shader_target;
     graph.scene_properties = this.scene_properties;

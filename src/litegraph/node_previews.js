@@ -1,5 +1,5 @@
 import { LGraphNode, LiteGraph } from './litegraph.js';
-import { CodePiece, EZShaderLib } from '../core/index.js';
+import { CodePiece, EZShaderLib, PFormula } from '../core/index.js';
 import { ShaderGraph } from './shader_graph.js';
 import { ShaderNode } from './shader_node.js';
 
@@ -14,8 +14,17 @@ import { ShaderNode } from './shader_node.js';
 var WITHOUT_PREVIEW = {};
 ["core/Output", "postprocess/ScreenOutput", "postprocess/ScreenSize", "constants/Color", "constants/Number", "constants/FrameTime", "constants/Time", "constants/InstanceID",
     "constants/ConstVec2", "constants/ConstVec3", "constants/ConstVec4", "coordinates/InstanceGrid",
-    "coordinates/Depth", "coordinates/FrontFacing", "texture/TextureSample", "texture/TextureSampleCube", "materials/Material", "materials/MaterialMix",
+    "coordinates/Depth", "coordinates/FrontFacing", "texture/TextureSample", "texture/TextureSampleCube",
     "materials/Convert", "materials/MeshNormal", "tools/Reroute"].forEach(function(type){ WITHOUT_PREVIEW[type] = true; });
+
+var MATERIALS = {"materials/Material": true, "materials/MaterialMix": true}; // they show the material with its light
+
+// Most distances are more than 1, that is white. So they are seen from black, near, to white, far: 3 is in the middle
+var DISTANCES = {"postprocess/SceneDistance": true, "coordinates/SceneDepth": true};
+var distance_piece = new PFormula("seen_distance", function(w, distance){
+    var cube = w.op("float", "*", w.op("float", "*", distance, distance), distance);
+    return ["float", w.op("float", "/", cube, w.op("float", "+", cube, "27.0"))];
+});
 
 var SPACE = 130; // that the image adds to the height of the node
 var MARGIN = 6;
@@ -36,6 +45,8 @@ ShaderNode.prototype.hasPreview = function()
 {
     if(this.type == "coordinates/SceneDepth") // without the scene it is only a number
         return !!this.graph && !!this.graph.shader_target && !!this.graph.shader_target.reads_scene;
+    if(MATERIALS[this.type]) // not until it has a graph, or something to mix
+        return Object.keys(this.getChannels()).length > 0;
     return !WITHOUT_PREVIEW[this.type];
 };
 
@@ -166,9 +177,24 @@ function getText(code)
     return getPieceText(code.fragment) + "\n" + code.getOutputVar();
 }
 
+// The shader of the whole material that a node gives, as if it was the only thing in Output
+function generateMaterialPreview(graph, node, target)
+{
+    var expanded = graph.expandMaterials(target, node.id);
+    var output = expanded && expanded.findNodesByType("core/Output")[0];
+    if(!output)
+        return null;
+    var shader = output.generateShader(target);
+    shader.instances = 1;
+    shader.shape = "material";
+    shader.is_animated = [shader.material_code, shader.vertex_code, shader.fragment_code].some(function(code){ return !!code && NEEDS_TIME.test(code); });
+    return shader;
+}
+
 function generatePreview(graph, node, colors, slot)
 {
-    if(slot === undefined)
+    var is_image_of_node = slot === undefined; // and not someone that asks for the exact value
+    if(is_image_of_node)
         slot = getPreviewSlot(node);
     var path = node.node_path && node.node_path[slot];
     if(!path)
@@ -184,6 +210,11 @@ function generatePreview(graph, node, colors, slot)
     var output = node.outputs[slot];
     var type = LiteGraph.getOtputTypeFromMap(output.use_t ? node.T_out_types : output.types) || "float";
     var text = getText(code);
+    if(is_image_of_node && DISTANCES[node.type] && node.properties.mode == "From camera"){
+        var distance = code;
+        code = distance_piece.getCode({out_var:node.getVarName("seen_distance"), args:[distance.getOutputVar()], scope:CodePiece.FRAGMENT, order:node.order + 0.5});
+        code.merge(distance);
+    }
     code = code.clone();
     code.output_var = EZShaderLib.convertType(code.getOutputVar(), type, "vec3");
 
@@ -216,18 +247,31 @@ function generatePreview(graph, node, colors, slot)
 
 /**
  * Writes a shader for the preview of each node, that only shows its value, without light. Numbers are grey, and a vec2 is red and green.
+ * The nodes that give a material show it with light.
  * Call it after the one of the material: it uses what that says about the images.
  * @method generatePreviews
  * @param {Object} target one of EZShaderLib.targets
  * @return {Object} by id of the node, the same as generateShader, with `shape` and `is_animated`. The nodes that do not have a value
  *                  are not there. The shape is "plane" or "sphere", and for what reads the depth of the scene, "scene", the mesh of
  *                  the material in its place, or "screen", everything that the camera sees.
+ *                  "material" is a whole material, that needs the light of the scene.
  *                  "image" is not a material, it is a post-process, for what reads the image of the scene
  */
 ShaderGraph.prototype.generatePreviews = function(target)
 {
+    var graph = this;
     var nodes = this.getShaderNodes().filter(function(node){ return node.isPreviewVisible(); });
     var shaders = {};
+    nodes = nodes.filter(function(node){
+        if(!MATERIALS[node.type])
+            return true;
+        try {
+            var shader = generateMaterialPreview(graph, node, target);
+            if(shader)
+                shaders[node.id] = shader;
+        } catch(error) {} // the shader of the graph has the same error
+        return false;
+    });
     this.generateOutputPreviews(target, nodes.map(function(node){ return {node: node}; })).forEach(function(shader, i){
         if(shader)
             shaders[nodes[i].id] = shader;
@@ -236,7 +280,7 @@ ShaderGraph.prototype.generatePreviews = function(target)
 };
 
 /**
- * The same for some outputs, also of the nodes that do not show a preview
+ * The same for the value of some outputs, also of the nodes that do not show a preview. A whole material has none
  * @method generateOutputPreviews
  * @param {Object} target one of EZShaderLib.targets
  * @param {Array} requests [{node, slot}]. Without slot it is the output that the preview of the node shows

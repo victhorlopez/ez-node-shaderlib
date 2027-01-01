@@ -220,11 +220,14 @@ addHelp("procedural/Waves", {use: "The sea, a lake or anything with waves, on a 
     properties: {Size: "length of the largest wave, in the units of the object", Height: "from the lowest to the highest part. More than a fifth of Size does not look like water", Speed: "how fast they move, the large ones are faster as in the sea",
         Waves: "how many are added, up to 32. Each one is smaller, and more is slower", Direction: "where they go, in degrees: 0 is x and 90 is z", Spread: "0 is all of them in the same direction, like near a beach, and 1 is in all directions",
         Sharpness: "0.5 is round, like oil, and 2 has sharp tops, like with wind", Pull: "how much the small waves gather around the large ones", Detail: "how large the small waves are: 0.7 is calm and 0.9 is rough"}});
-addHelp("procedural/Volume", {use: "Clouds, smoke and fog inside of the mesh: it looks through it step by step and adds the density that it finds. Only in node materials, with the mesh `sphere` or `box` and the camera outside. " +
-        "Connect alpha to the alpha of Output, and in the scene put `blending` on with the blending_mode `alpha_blended`",
-    inputs: [["density", "how dense it is in each point: 0 or less is empty. It is calculated in every step, so it has to come from VertexPositionLocal, and each octave of a Noise is slow. It can not use a Material", true]],
-    outputs: [["alpha", "how much of it is seen, from 0 to 1"]],
-    properties: {Shape: "the mesh that it is in, Sphere or Box", Steps: "more has more detail and less grain, and is slower. 48 is enough for most of them", Density: "multiplies the density: 5 is fog and 40 is a thick cloud"}});
+addHelp("procedural/Volume", {use: "Clouds, smoke, fire and nebulae inside of the mesh: it looks through it step by step and adds what it finds. Only in node materials, with the mesh `sphere` or `box` and the camera outside. " +
+        "Use the material `basic`, connect color to the albedo and alpha to the alpha of Output, and in the scene put `blending` on with the blending_mode `alpha_blended`. The density has to be 0 before the sides of the mesh, or they are seen",
+    inputs: [["density", "how dense it is in each point: 0 or less is empty. It is calculated in every step, so it has to come from VertexPositionLocal. Noise is fast here, and Voronoi is slow. It can not use a Material", true],
+        ["color", "color of each point, also calculated in every step. It can be more than 1, for what shines. White without a link"], ["light", "direction from the object to the light. Without a link it is Light_x, Light_y and Light_z: the light of the scene is not used"]],
+    outputs: [["alpha", "how much of it is seen, from 0 to 1"], ["color", "its color with the light and the shadows, for the albedo of a Basic material"]],
+    properties: {Shape: "the mesh that it is in, Sphere or Box", Steps: "more has more detail and less grain, and is slower. 48 is enough for most of them", Density: "multiplies the density: 5 is fog and 40 is a thick cloud",
+        Light_steps: "how well the shadows inside are calculated, 3 is enough. 0 is without light: only its own color, for what shines like a nebula, and it is much faster", Light_color: "color where the light arrives", Shadow_color: "color in the shadow, like the one of the sky",
+        Light_x: "where the light is, if nothing is connected to light", Light_y: "the same, up", Light_z: "the same, to the front"}});
 addHelp("procedural/Lines", {use: "Thin lines, like a grid or a hologram: multiply TextureCoords or a position, and take one of its numbers",
     inputs: [["A", "a number. There is a line each time that it is an integer", true]],
     outputs: [["result", "1 in the lines and 0 in the rest"]], properties: {width: "in pixels, the same at any distance"}});

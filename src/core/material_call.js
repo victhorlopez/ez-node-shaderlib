@@ -12,8 +12,8 @@ import { EZShaderLib } from './shaderlib.js';
  *   uvs         variable for the parameter `uvs`, null if the function does not read it
  *   outputs     {channel: {type, value, variable}}, value is the one inside, and variable the one outside
  *   body        CodePiece with the lines of the function
- *   volume      only for a Volume, {shape, steps, strength}: the function gives how dense it is in any position, and the line goes
- *               through the mesh with it. See target.volumeFunction
+ *   volume      only for a Volume, {shape, steps, strength, shadow_steps, direction, bright, dark}: the function gives the density and the
+ *               color of any position, and the line goes through the mesh with it. The last three are values. See target.volumeFunction
  *
  * Each input of Output asks for some channels, and merging their codes puts them together in only one call.
  */
@@ -152,8 +152,9 @@ ShaderCode.createCall = function(params)
 };
 
 /**
- * The code of how much of a volume is seen in front of what is behind it, from 0 to 1
- * @param {Object} params name, density (the code that is calculated in each step, a float), volume, out_var, scope and order
+ * The code of a volume, a vec4: its color, and how much of it is seen in front of what is behind it, from 0 to 1
+ * @param {Object} params name, density and color (the codes that are calculated in each step, color can be null), color_value (its variable,
+ *                 a vec3), volume, out_var, scope and order
  */
 ShaderCode.createVolume = function(params)
 {
@@ -161,17 +162,23 @@ ShaderCode.createVolume = function(params)
     var result = new ShaderCode(new CodePiece(params.order), new CodePiece(params.order), params.out_var);
     var piece = is_vertex ? result.vertex : result.fragment;
     if(is_vertex){ // there is no ray in the vertices
-        piece.setBody(EZShaderLib.target.declare("float", params.out_var, "0.0"));
+        piece.setBody(EZShaderLib.target.declare("vec4", params.out_var, "vec4(0.0,0.0,0.0,0.0)"));
         return result;
     }
-    var inside = params.density.fragment;
+    var inside = new CodePiece(params.order);
+    inside.merge(params.density.fragment);
+    if(params.color)
+        inside.merge(params.color.fragment);
     piece.setHeaderFromHashMap(inside.getHeader());
     piece.setIncludesFromHashMap(inside.includes);
     piece.setIncludesFromMap({v_local_pos: 1});
     piece.addCall({
         name: params.name,
         uvs: null,
-        outputs: {density: {type: "float", value: params.density.getOutputVar(), variable: params.out_var}},
+        outputs: {
+            density: {type: "float", value: params.density.getOutputVar(), variable: params.out_var},
+            color: {type: "vec3", value: params.color_value, variable: params.out_var}
+        },
         body: inside,
         volume: params.volume
     }, params.order);

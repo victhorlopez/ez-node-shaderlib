@@ -25,6 +25,7 @@
  *   getInputDefault(name, material)   value of an input of Output that is not connected, when a material that has it is mixed
  *                                  with one that does not. The same number for the three channels of a color
  *   exportFile(shader, flags)      returns {name, content}, what is given to the user
+ *   createPreview(code)            a shader that only shows a ShaderCode, a vec3, without light
  *
  *   label                          name shown to people
  *   has_branches                   if `branch` writes the codes. If not, they have to be written before
@@ -117,6 +118,8 @@ EZShaderLib.glsl = {
     sceneDepth: function(name) { return this.declare("float", name, "1000.0"); },
 
     helper: function(name) { return EZShaderLib.glsl_helpers[name]; },
+
+    createPreview: function(code) { return ShaderConstructor.createPreview(code); },
 
     reflectedVector: function()
     {

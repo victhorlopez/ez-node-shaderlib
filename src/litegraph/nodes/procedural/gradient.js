@@ -87,7 +87,7 @@ LGraphGradient.prototype.onDrawBackground = function(ctx)
 {
     if(this.flags.collapsed)
         return;
-    var y = this.size[1] - 12, width = this.size[0] - 20;
+    var y = this.size[1] - (this.preview_height || 0) - 12, width = this.size[0] - 20;
     var gradient = ctx.createLinearGradient(10, 0, 10 + width, 0);
     var stops = this.getStops();
     var first = Math.min(0, stops[0].position);
@@ -102,7 +102,7 @@ LGraphGradient.prototype.onDrawBackground = function(ctx)
 LGraphGradient.prototype.computeSize = function()
 {
     var size = LGraphNode.prototype.computeSize.apply(this, arguments);
-    size[1] += 14; // for the image of the colors
+    size[1] += 14 + (this.preview_height || 0); // for the image of the colors, and the preview
     return size;
 }
 

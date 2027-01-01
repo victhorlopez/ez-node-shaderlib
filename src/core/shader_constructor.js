@@ -34,6 +34,15 @@ ShaderConstructor.createShader = function (properties , albedo,normal,emission,s
     return shader;
 }
 
+// Only the value of `code`, a vec3, without light. For the previews of the nodes.
+ShaderConstructor.createPreview = function (code) {
+    var none = EZShaderLib.EMPTY_CODE;
+    return {
+        vertex_code: this.createVertexCode({}, code, none, none, none, none, none, none, none, none),
+        fragment_code: this.createFragmentCode({}, code, none, none, none, none, none, none, none, none, true)
+    };
+}
+
 ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emission,specular,gloss,alpha,alphaclip, refraction, offset) {
 
     var t = EZShaderLib.target;
@@ -129,7 +138,7 @@ ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emissio
     return r;
 }
 
-ShaderConstructor.createFragmentCode = function (properties, albedo,normal,emission,specular,gloss,alpha,alphaclip, refraction, offset) {
+ShaderConstructor.createFragmentCode = function (properties, albedo,normal,emission,specular,gloss,alpha,alphaclip, refraction, offset, is_unlit) {
 
     var t = EZShaderLib.target;
 
@@ -152,7 +161,7 @@ ShaderConstructor.createFragmentCode = function (properties, albedo,normal,emiss
 //    for (var line in gloss.fragment.includes) { includes[line] = 1; }
 //    for (var line in alpha.fragment.includes) { includes[line] = 1; }
 //    for (var line in offset.fragment.includes) { includes[line] = 1; }
-    if(albedo.fragment !== EZShaderLib.EMPTY_CODE.fragment)
+    if(albedo.fragment !== EZShaderLib.EMPTY_CODE.fragment && !is_unlit)
         albedo.fragment.addHeaderLine("uniform samplerCube u_cube_default_texture;\n");
 
 
@@ -228,6 +237,9 @@ ShaderConstructor.createFragmentCode = function (properties, albedo,normal,emiss
     for(var i in sorted_map){
         r += "      "+sorted_map[i][1].str;
     }
+
+    if(is_unlit)
+        return r + "      "+t.output+" = vec4("+albedo.getOutputVar()+", 1.0);\n}";
 
     if(has_alphaclip) {
         r += "       if ("+alphaclip.getOutputVar()+" < u_alpha_threshold)\n" +

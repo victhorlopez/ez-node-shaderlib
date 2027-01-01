@@ -60,6 +60,8 @@ ShaderGraphCanvas.prototype.draw = function()
         this.graph._nodes.forEach(function(node){
             if(node.updateInputs)
                 node.updateInputs();
+            if(node.updatePreviewSize)
+                node.updatePreviewSize();
         });
     return LGraphCanvas.prototype.draw.apply(this, arguments);
 };
@@ -67,6 +69,8 @@ ShaderGraphCanvas.prototype.draw = function()
 ShaderGraphCanvas.prototype.drawNode = function(node, ctx)
 {
     this.drawNodeSlots(node, ctx);
+    if(node.drawPreview)
+        node.drawPreview(ctx, this);
     if(!node.isInputUsed || node.flags.collapsed)
         return;
     ctx.save();
@@ -230,6 +234,8 @@ ShaderGraphCanvas.prototype.getNodeMenuOptions = function(node)
         else if(option && option.content == "Title" && node.is_shader_node)
             option.callback = ShaderGraphCanvas.onMenuNodeTitle;
     });
+    if(node.hasPreview && node.hasPreview() && this.graph.show_previews)
+        options.unshift({content: node.flags.hide_preview ? "Show preview" : "Hide preview", callback: function(){ node.togglePreview(); }}, null);
     return options.filter(function(option, i, options){
         // nor the separator after them
         return !(option ? hidden[option.content] : options[i-1] && hidden[options[i-1].content]);

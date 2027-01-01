@@ -362,6 +362,8 @@ EZShaderLib.targets["three-nodes"] = {
         return "vec4(" + EZShaderLib.toLinear(rgba).map(function(value){ return value.toFixed(5); }).join(",") + ")";
     },
 
+    createPreview: function(code) { return this.createShader("basic", {albedo: code}); },
+
     /**
      * Writes a function body that makes the material
      * @param {String} material_id one of `materials`

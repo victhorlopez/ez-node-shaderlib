@@ -63,6 +63,7 @@ const bundles = [
             'src/litegraph/shader_graph.js',
             'src/litegraph/material_expansion.js',
             'src/litegraph/shader_graph_canvas.js',
+            'src/litegraph/node_previews.js',
             'src/litegraph/nodes/1param_node.js',
             'src/litegraph/nodes/2param_node.js',
             'src/litegraph/nodes/3param_node.js',

@@ -78,7 +78,7 @@ ShaderNode.prototype.onSerialize = function(o)
         o.outputs = LiteGraph.cloneObject(o.outputs);
     // typed arrays are not saved as arrays
     o.pos = [o.pos[0], o.pos[1]];
-    o.size = [o.size[0], o.size[1]];
+    o.size = [o.size[0], o.size[1] - (this.preview_height || 0)];
 
     o.shader_piece = this.shader_piece;
     o.T_out_types = this.T_out_types;

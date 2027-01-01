@@ -41,7 +41,7 @@ A saved graph can be a node of another one:
     node.setMaterial(graph.addMaterial("Lava", saved_graph));
     node.connect(0, output, output.findInputSlot("material"));
 
-The graph keeps a copy in `graph.materials`, and it is saved with it. `src/litegraph/material_expansion.js` explains how its shader is written.
+The graph keeps a copy in `graph.materials`, and it is saved with it. `src/litegraph/material_expansion.js` explains how its shader is written, and `src/core/material_call.js` how each material gets its own function.
 
 Adding a node
 -----

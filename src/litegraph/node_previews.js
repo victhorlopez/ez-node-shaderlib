@@ -146,10 +146,19 @@ function getPreviewSlot(node)
     return 0;
 }
 
+// with the code of the functions of the materials
+function getPieceText(piece)
+{
+    return piece.getItems().map(function(item){
+        var call = item.call;
+        return call ? [call.uvs || "", getPieceText(call.body)].concat(Object.keys(call.outputs).map(function(channel){ return call.outputs[channel].value; })).join("\n")
+            : item.str;
+    }).join("\n");
+}
+
 function getText(code)
 {
-    var body = code.fragment.getBody();
-    return Object.keys(body).map(function(id){ return body[id].str; }).concat(code.getOutputVar()).join("\n");
+    return getPieceText(code.fragment) + "\n" + code.getOutputVar();
 }
 
 function generatePreview(graph, node, colors)

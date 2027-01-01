@@ -219,6 +219,12 @@ function checkCode(lines, known)
     var names = Object.create(null);
     FUNCTIONS.concat(known).forEach(function(name){ names[name] = true; });
     lines.forEach(function(line){
+        var call = /^const \{ (\w+: \w+(?:, \w+: \w+)*) \} = (material_\w+)\((\w*)\);$/.exec(line);
+        if(call){ // the function of a material, its name is in `known`
+            checkExpression(call[2] + "(" + call[3] + ")", names, line);
+            call[1].split(", ").forEach(function(output){ names[output.split(": ")[1]] = true; });
+            return;
+        }
         var parts = /^(?:const ([A-Za-z_]\w*)|normal) = (.+?)(?:\.toVar\(\))?;$/.exec(line);
         if(!parts)
             throw new Error("Not a valid line: " + line);
@@ -240,19 +246,33 @@ function checkExpression(code, names, line)
         throw new Error("Not a valid value: " + (line || code));
 }
 
+// The functions of the materials that are inside the graph. They can read what is declared before them
+function checkFunctions(functions, known)
+{
+    return functions.reduce(function(known, item){
+        var names = checkCode(item.lines, known.concat(item.has_uvs ? CodePiece.UVS : []));
+        item.values.forEach(function(value){ checkExpression(value, names); });
+        return known.concat(item.name);
+    }, known);
+}
+
+function joinFunctions(functions)
+{
+    return functions.reduce(function(code, item){ return code.concat(item.code); }, []);
+}
+
 function getLines(piece)
 {
-    var body = piece.getBody();
-    return Object.keys(body).map(function(id){ return body[id]; })
-        .sort(function(a, b){ return a.order - b.order; })
+    return piece.getItems()
         .reduce(function(lines, item){ return lines.concat(item.str.split("\n")); }, [])
         .map(function(line){ return line.trim().replace(/,(?=\S)/g, ", "); }).filter(Boolean);
 }
 
-// The variables that `lines` or `values` need, and then the lines
-function writeStage(variables, lines, values)
+// The variables that `lines`, `functions` or `values` need, then the functions, and then the lines
+function writeStage(variables, functions, lines, values)
 {
-    var used = getWords(lines.concat(values).join("\n"));
+    functions = joinFunctions(functions);
+    var used = getWords(functions.concat(lines, values).join("\n"));
     variables.slice().reverse().forEach(function(variable){
         if(used[variable[0]])
             variable[1].forEach(function(name){ used[name] = true; });
@@ -260,7 +280,7 @@ function writeStage(variables, lines, values)
     var before = variables.filter(function(variable){ return used[variable[0]]; });
     return {
         names: before.map(function(variable){ return variable[0]; }),
-        code: before.reduce(function(code, variable){ return code.concat(variable[2]); }, []).concat(lines)
+        code: before.reduce(function(code, variable){ return code.concat(variable[2]); }, []).concat(functions, lines)
     };
 }
 
@@ -291,6 +311,23 @@ EZShaderLib.targets["three-nodes"] = {
         if(name == "specular" && this.getMaterial(material_id) === MATERIALS.phong)
             return 0.0056; // 0x111111 in linear
         return DEFAULTS.hasOwnProperty(name) ? DEFAULTS[name] : 1;
+    },
+
+    // It is inside createMaterial, so it can read the variables that are declared there
+    materialFunction: function(call)
+    {
+        var lines = getLines(call.body);
+        var results = call.outputs.map(function(output){ return output.name + ": " + output.value; });
+        return {
+            name: call.name,
+            has_uvs: !!call.uvs,
+            lines: lines,
+            values: call.outputs.map(function(output){ return output.value; }),
+            code: ["const " + call.name + " = (" + (call.uvs ? CodePiece.UVS : "") + ") => {"]
+                .concat(lines.concat("return { " + results.join(", ") + " };").map(function(line){ return "    " + line; }), "};"),
+            call: "const { " + call.outputs.map(function(output){ return output.name + ": " + output.variable; }).join(", ") + " } = " +
+                call.name + "(" + (call.uvs || "") + ");\n"
+        };
     },
 
     declare: function(type, name, value)
@@ -486,10 +523,11 @@ EZShaderLib.targets["three-nodes"] = {
             if(!vars.roughness) assigned.push("material.roughness = 0;");
         }
 
+        var functions = fragment.writeCalls(false);
         var lines = getLines(fragment);
-        var stage = writeStage(FRAGMENT_VARIABLES, lines, Object.keys(values).map(function(name){ return values[name]; })
+        var stage = writeStage(FRAGMENT_VARIABLES, functions, lines, Object.keys(values).map(function(name){ return values[name]; })
             .concat(vars.normal ? "normal" : [], adds_refraction ? ["normal", "view_dir", "v_pos"] : []));
-        var names = checkCode(lines, known.concat(stage.names));
+        var names = checkCode(lines, checkFunctions(functions, known.concat(stage.names)));
         for(var name in values)
             checkExpression(values[name], names);
 
@@ -501,9 +539,10 @@ EZShaderLib.targets["three-nodes"] = {
         code = code.concat(stage.code, assigned);
 
         if(vars["vertex offset"]){
+            var vertex_functions = vertex.writeCalls(true);
             var vertex_lines = getLines(vertex);
-            var vertex_stage = writeStage(VERTEX_VARIABLES, vertex_lines, [vars["vertex offset"]]);
-            checkExpression(vars["vertex offset"], checkCode(vertex_lines, known.concat(vertex_stage.names)));
+            var vertex_stage = writeStage(VERTEX_VARIABLES, vertex_functions, vertex_lines, [vars["vertex offset"]]);
+            checkExpression(vars["vertex offset"], checkCode(vertex_lines, checkFunctions(vertex_functions, known.concat(vertex_stage.names))));
             var offset = codes["vertex offset"].is_vector ? vars["vertex offset"] : "mul(normalLocal, " + vars["vertex offset"] + ")";
             code = code.concat("{ // vertex shader", vertex_stage.code.concat("material.positionNode = add(positionLocal, " + offset + ");").map(function(line){ return "    " + line; }), "}");
         }

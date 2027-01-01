@@ -144,15 +144,8 @@ ShaderGraphCanvas.prototype.processDrop = function(e)
         var node = LiteGraph.createNode(type);
         node.pos = [e.canvasX, e.canvasY];
         this.graph.add(node);
+        this.processNodeSelected(node); // to see its properties
         return false;
-    }
-
-    if(type && this.onDropText){
-        this.adjustMouseEvent(e);
-        if(this.onDropText(type, [e.canvasX, e.canvasY])){
-            e.preventDefault();
-            return false;
-        }
     }
 
     var file = e.dataTransfer.files[0];

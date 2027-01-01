@@ -148,7 +148,10 @@ CodePiece.prototype.merge = function (input_code)
         id = objKeys[i];
         order = body_hash[id].order;
         order = typeof order !== 'undefined' ? order : input_code.order;
-        this.setBody( body_hash[id].str, order, id);
+        if(body_hash[id].call)
+            this.addCall(body_hash[id].call, order);
+        else
+            this.setBody( body_hash[id].str, order, id);
     }
 
     this.setHeaderFromHashMap(input_code.getHeader());
@@ -160,6 +163,10 @@ CodePiece.prototype.partialMerge = function (input_code)
 {
     //this.setBody( input_code.getBody().concat(this.body) );
 
+    if(input_code.hasCalls()){ // other inputs can need the same call, so it can't be inside of a branch
+        this.merge(input_code);
+        return {};
+    }
 
     var body_hash = input_code.getBody();
     var map = {};

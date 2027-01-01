@@ -279,6 +279,10 @@ LGraphShader.prototype.findColorTextures = function(node, slot, colors, visited)
             colors[origin.getTextureUniform()] = true;
         return;
     }
+    if(origin.getChannelInput){ // the function of a material, only what gives this channel
+        this.findColorTextures(origin, origin.getChannelInput(link.origin_slot), colors, visited);
+        return;
+    }
     if(visited[origin.id])
         return;
     visited[origin.id] = true;

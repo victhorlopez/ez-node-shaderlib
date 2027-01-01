@@ -30,7 +30,7 @@ EZShaderLib.targets.three = Object.assign({}, EZShaderLib.glsl, {
     {
         var values = [];
         var codes = [shader.vertex_code, shader.fragment_code].map(function(code){
-            var start = code.indexOf("void main() {");
+            var start = code.search(/^void (main|material_\w+)\(/m); // the functions of the materials are before main
             return [code.slice(0, start), EZShaderLib.replaceValues(code.slice(start), function(value){
                 var i = values.push(value) - 1;
                 return "u_values[" + Math.floor(i / 4) + "]." + "xyzw".charAt(i % 4);

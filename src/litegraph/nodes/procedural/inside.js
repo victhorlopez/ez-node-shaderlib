@@ -218,3 +218,34 @@ LGraphGem.prototype.processInputCode = function(scope)
 };
 
 LiteGraph.registerShaderNodeType("procedural/"+LGraphGem.title, LGraphGem);
+
+//*********************************************************************************
+// GravityLens: what is seen around a black hole. Volume has the same gravity, for the gas that turns around it
+
+function writeLens(w, p, is_vertex)
+{
+    if(is_vertex)
+        return ["vec4", "vec4(0.0,0.0,1.0,1.0)"];
+    var bent = w.set("vec4", w.target.call("bendRay", ["v_local_pos", writeRay(w), number(Math.min(0.3, Math.max(0.001, Number(p.Gravity) || 0)))], "vec3"));
+    return ["vec4", "vec4(" + w.set("vec3", w.target.worldNormal(bent + ".xyz", is_vertex)) + "," + bent + ".w)"];
+}
+
+function LGraphGravityLens()
+{
+    this.addShaderOutput("direction", "vec3", {vec3:1});
+    this.addShaderOutput("light", "float", {float:1});
+    this.properties = { Gravity:0.06 };
+    this.options = { Gravity:{min:0.001, max:0.3, step:0.01} };
+    this.shader_piece = new PFormula("gravity_lens", writeLens, "bendRay", PLACE);
+}
+
+LGraphGravityLens.title = "GravityLens";
+LGraphGravityLens.desc = "How a black hole bends what is behind it: the direction from which the light comes, and where there is no light";
+
+LGraphGravityLens.prototype.processInputCode = function(scope)
+{
+    var code = this.shader_piece.getCode({out_var:this.getVarName("gravity_lens"), args:[this.properties], scope:scope, order:this.order});
+    this.codes = getChannels(addPlace(code, scope), ["xyz", "w"]);
+};
+
+LiteGraph.registerShaderNodeType("procedural/"+LGraphGravityLens.title, LGraphGravityLens);

@@ -176,6 +176,66 @@ EZShaderLib.glsl_helpers = {
         "      return vec4(sum.xyz, clamp(sum.w, 0.0, 1.0));\n" +
         "}\n",
 
+    // The light around a black hole in the center of a sphere. xyz: where it goes when it leaves, w: 0 if it falls inside
+    bendRay: "vec4 bendRay(vec3 start, vec3 direction, float gravity) {\n" +
+        "      vec3 place = start;\n" +
+        "      vec3 ray = direction;\n" +
+        "      float turn = 1.5 * gravity * dot(cross(start, direction), cross(start, direction));\n" +
+        "      float escapes = 1.0;\n" +
+        "      for (int i = 0; i < 96; i++) {\n" +
+        "            float radius = length(place);\n" +
+        "            if (radius < gravity) { escapes = 0.0; break; }\n" +
+        "            if (radius > 0.505) break;\n" +
+        "            float stride = 0.01875 * clamp(radius * 2.5, 0.25, 1.0);\n" +
+        "            ray -= place * (stride * turn / pow(radius, 5.0));\n" +
+        "            place += ray * stride;\n" +
+        "      }\n" +
+        "      return vec4(normalize(ray), escapes);\n" +
+        "}\n",
+
+    // Drops on a window. xy: from the center of the drop, z: its height, w: the path that it leaves
+    rain: "vec3 rainHash(vec2 cell) {\n" +
+        "      vec3 p = fract(cell.xyx * vec3(0.1031, 0.1030, 0.0973));\n" +
+        "      p += dot(p, p.yzx + 33.33);\n" +
+        "      return fract((p.xxy + p.yzz) * p.zyx);\n" +
+        "}\n" +
+        "vec4 rainSlide(vec2 p, float time) {\n" +
+        "      float column = floor(p.x);\n" +
+        "      vec3 own = rainHash(vec2(column, 7.0));\n" +
+        "      float y = p.y * 0.4 + time * (own.x * 0.6 + 0.4) * 0.25 + own.y * 9.0;\n" +
+        "      vec3 number = rainHash(vec2(column, floor(y)));\n" +
+        "      vec2 f = vec2(fract(p.x), fract(y));\n" +
+        "      float phase = time * (number.y + 0.6) + number.z * 6.2831853;\n" +
+        "      float x = number.x * 0.5 + 0.25 + sin(p.y * 3.0 + number.z * 20.0) * 0.05;\n" +
+        "      float center = 0.4 + sin(phase + sin(phase) * 0.8) * 0.22;\n" +
+        "      float size = (number.z * 0.1 + 0.1) * step(0.35, number.y) + 0.0001;\n" +
+        "      vec2 delta = vec2(f.x - x, (f.y - center) * 2.5);\n" +
+        "      if (delta.y > 0.0) delta.y *= 0.7;\n" +
+        "      float drop = sqrt(max(1.0 - dot(delta, delta) / (size * size), 0.0));\n" +
+        "      float above = smoothstep(center, center + 0.06, f.y) * (1.0 - smoothstep(center, 1.0, f.y));\n" +
+        "      float path = (1.0 - smoothstep(size * 0.45, size * 0.75, abs(delta.x))) * above * step(0.01, size);\n" +
+        "      vec2 left = vec2(delta.x, (fract(p.y * 5.0) - 0.5) / 5.0);\n" +
+        "      float left_size = size * 0.35 * above + 0.0001;\n" +
+        "      float small = sqrt(max(1.0 - dot(left, left) / (left_size * left_size), 0.0));\n" +
+        "      return vec4(mix(left / left_size * step(0.001, small), delta / size, step(0.001, drop)), max(drop, small * 0.7), path);\n" +
+        "}\n" +
+        "vec4 rainStill(vec2 p, float time) {\n" +
+        "      vec3 number = rainHash(floor(p));\n" +
+        "      float life = fract(time * 0.08 + number.z);\n" +
+        "      float size = (number.z * 0.2 + 0.08) * smoothstep(0.0, 0.05, life) * (1.0 - smoothstep(0.5, 1.0, life)) + 0.0001;\n" +
+        "      vec2 delta = fract(p) - (number.xy * 0.5 + 0.25);\n" +
+        "      return vec4(delta / size * 0.35, sqrt(max(1.0 - dot(delta, delta) / (size * size), 0.0)), 0.0);\n" +
+        "}\n" +
+        "vec4 rain(vec2 p, float time, float amount) {\n" +
+        "      vec4 near = rainSlide(p, time);\n" +
+        "      vec4 far = rainSlide(p * 1.83 + vec2(5.3, 2.7), time * 1.2);\n" +
+        "      vec4 still = rainStill(p * 5.0, time) * step(rainHash(floor(p * 5.0) + 31.0).x, amount);\n" +
+        "      float path = max(near.w, far.w);\n" +
+        "      still *= step(path, 0.1);\n" +
+        "      vec4 result = near.z > 0.0 ? near : far.z > 0.0 ? far : still;\n" +
+        "      return vec4(result.xy * step(0.0001, result.z), result.z, path);\n" +
+        "}\n",
+
     // Follows the light inside of a brilliant cut, until it leaves: gives its direction there. The sides are the ones of the mesh gem
     traceGem: "void lookGem(vec3 facet, float distance, vec3 place, vec3 inside, inout float near, inout vec3 side) {\n" +
         "      float speed = dot(facet, inside);\n" +

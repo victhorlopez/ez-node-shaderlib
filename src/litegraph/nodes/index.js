@@ -57,6 +57,7 @@ import './procedural/patterns.js';
 import './procedural/waves.js';
 import './procedural/volume.js';
 import './procedural/inside.js';
+import './procedural/raindrops.js';
 import './procedural/height_to_normal.js';
 import './materials/convert.js';
 import './materials/call.js';

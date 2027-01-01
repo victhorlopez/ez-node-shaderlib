@@ -19,7 +19,8 @@ function LGraphVolume()
                         Light_x:-0.5,
                         Light_y:0.75,
                         Light_z:0.4,
-                        Refraction:1.0 }; // the graphs that do not have it are as they were
+                        Refraction:1.0,
+                        Gravity:0.0 }; // the graphs that do not have it are as they were
     this.options = {    Shape:{multichoice:["Sphere", "Box"]},
                         Steps:{min:4, max:128, step:4},
                         Density:{min:0, step:1},
@@ -29,7 +30,8 @@ function LGraphVolume()
                         Light_x:{step:0.05},
                         Light_y:{step:0.05},
                         Light_z:{step:0.05},
-                        Refraction:{min:1, max:3, step:0.01}
+                        Refraction:{min:1, max:3, step:0.01},
+                        Gravity:{min:0, max:0.3, step:0.01}
     };
 }
 
@@ -62,6 +64,7 @@ LGraphVolume.prototype.processInputCode = function(scope)
             strength: Math.max(0, Number(p.Density) || 0),
             shadow_steps: getWhole(p.Light_steps, 0, 8),
             refraction: Math.max(1, Number(p.Refraction) || 1),
+            gravity: Math.min(0.3, Math.max(0, Number(p.Gravity) || 0)),
             direction: light ? light.getOutputVar() : "vec3(" + [p.Light_x, p.Light_y, p.Light_z].map(PFormula.number).join(",") + ")",
             bright: getColor(p.Light_color),
             dark: getColor(p.Shadow_color)

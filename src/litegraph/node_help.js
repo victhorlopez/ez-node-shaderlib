@@ -211,6 +211,15 @@ addHelp("procedural/HeightToNormal", {use: "Relief without moving the vertices: 
     inputs: [["height", "a number: 1 is high and 0 is low", true]],
     outputs: [["normal", "for the normal of Output"]],
     properties: {Strength: "how tall it is, in the units of the scene. 0.01 to 0.05 for most materials. With small patterns it has to be lower"}});
+addHelp("procedural/Waves", {use: "The sea, a lake or anything with waves, on a flat mesh that looks up, like `floor` or `pool`. Connect offset to `vertex offset` and normal to normal: both come from the same waves, so they match. " +
+        "For the small ripples, join its normal with the one of HeightToNormal in NormalBlend",
+    inputs: [["position", "where the waves are: its x and z are used. VertexPositionLocal without a link, and the normal is only right with it, moved or not"], ["time", "moves the waves. Still without a link"]],
+    outputs: [["offset", "a vec3 for `vertex offset`. It only goes up and down, half of Height each way"], ["normal", "for the normal of Output, exact in each pixel"],
+        ["height", "from 0 in the lowest part to 1 in the highest. For the color: the top of a wave is thin, so light goes through it"],
+        ["crest", "1 where the waves are at their top, and 0 in the rest. With SmoothStep, and multiplied by a Noise, it is the foam"]],
+    properties: {Size: "length of the largest wave, in the units of the object", Height: "from the lowest to the highest part. More than a fifth of Size does not look like water", Speed: "how fast they move, the large ones are faster as in the sea",
+        Waves: "how many are added, up to 32. Each one is smaller, and more is slower", Direction: "where they go, in degrees: 0 is x and 90 is z", Spread: "0 is all of them in the same direction, like near a beach, and 1 is in all directions",
+        Sharpness: "0.5 is round, like oil, and 2 has sharp tops, like with wind", Pull: "how much the small waves gather around the large ones", Detail: "how large the small waves are: 0.7 is calm and 0.9 is rough"}});
 addHelp("procedural/Lines", {use: "Thin lines, like a grid or a hologram: multiply TextureCoords or a position, and take one of its numbers",
     inputs: [["A", "a number. There is a line each time that it is an integer", true]],
     outputs: [["result", "1 in the lines and 0 in the rest"]], properties: {width: "in pixels, the same at any distance"}});

@@ -124,5 +124,38 @@ EZShaderLib.glsl_helpers = {
         "            }\n" +
         "      }\n" +
         "      return vec3(nearest, 0.5 * (second - nearest), number);\n" +
+        "}\n",
+
+    // Sum of waves that are sharper at the top, each one smaller than the one before and in another direction. Each one also moves the
+    // place where the next ones are read, by `pull`, so the small ones gather around the large ones. dp_dx and dp_dy are how much that
+    // place changes with p: with them the slope is exact.
+    // x: height in 0..1, yz: how much it changes with p, w: 1 in the crests
+    waves: "vec4 waves(vec2 p, float time, float count, float direction, float spread, float sharpness, float pull, float detail) {\n" +
+        "      vec2 dp_dx = vec2(1.0, 0.0);\n" +
+        "      vec2 dp_dy = vec2(0.0, 1.0);\n" +
+        "      vec4 sum = vec4(0.0);\n" +
+        "      float total = 0.0;\n" +
+        "      float frequency = 1.0;\n" +
+        "      float weight = 1.0;\n" +
+        "      for (int i = 0; i < 32; i++) {\n" +
+        "            if (float(i) >= count) break;\n" +
+        "            float angle = direction + spread * (fract(float(i) * 0.618034 + 0.5) * 2.0 - 1.0);\n" +
+        "            vec2 dir = vec2(cos(angle), sin(angle));\n" +
+        "            float phase = dot(dir, p) * frequency - time * sqrt(frequency) + float(i) * 2.4;\n" +
+        "            float s = sin(phase);\n" +
+        "            float c = cos(phase);\n" +
+        "            float shape = weight * exp(sharpness * (s - 1.0));\n" +
+        "            float bend = shape * (sharpness * c * c - s);\n" +
+        "            vec2 slope = frequency * vec2(dot(dir, dp_dx), dot(dir, dp_dy));\n" +
+        "            sum += vec4(shape, sharpness * c * shape * slope, -bend);\n" +
+        "            p -= dir * pull * c * shape;\n" +
+        "            dp_dx -= dir * pull * bend * slope.x;\n" +
+        "            dp_dy -= dir * pull * bend * slope.y;\n" +
+        "            total += weight;\n" +
+        "            frequency *= 1.18;\n" +
+        "            weight *= detail;\n" +
+        "      }\n" +
+        "      sum /= total;\n" +
+        "      return vec4(sum.xyz, clamp(sum.w, 0.0, 1.0));\n" +
         "}\n"
 };

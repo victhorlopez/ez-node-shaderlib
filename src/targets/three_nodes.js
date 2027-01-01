@@ -58,7 +58,7 @@ var COLORS = ["albedo", "emission", "sheen", "subsurface color"];
 var FUNCTIONS = ["float", "vec2", "vec3", "vec4", "texture", "cubeTexture", "add", "sub", "mul", "div", "length", "exp", "exp2",
     "sin", "normalize", "cos", "tan", "asin", "acos", "atan", "abs", "sign", "floor", "ceil", "fract", "distance", "dot", "cross",
     "reflect", "mod", "min", "max", "step", "pow", "refract", "mix", "smoothstep", "clamp", "negate", "select", "greaterThan", "lessThan",
-    "dFdx", "dFdy", "fwidth", "fractalNoise", "ridgedNoise", "turbulentNoise", "voronoi", "voronoi3", "sceneDistance",
+    "dFdx", "dFdy", "fwidth", "fractalNoise", "ridgedNoise", "turbulentNoise", "voronoi", "voronoi3", "waves", "sceneDistance",
     "sceneCameraDistance", "sceneLinearDepth", "sqrt", "log", "frontFacing", "negateOnBackSide", "transformDirection", "modelWorldMatrix"];
 
 // Values of the materials of three.js for the inputs that are not connected, the others are 1
@@ -185,6 +185,37 @@ var HELPERS = {
         "    });",
         "    return vec3(nearest, second.sub(nearest).mul(0.5), number);",
         "}, { p: 'vec3', time: 'float', jitter: 'float', return: 'vec3' });"
+    ],
+    waves: [
+        "// x: height in 0..1, yz: how much it changes with the position, w: 1 in the crests",
+        "const waves = Fn(([position, time, count, direction, spread, sharpness, pull, detail]) => {",
+        "    const p = position.toVar();",
+        "    const dp_dx = vec2(1.0, 0.0).toVar();",
+        "    const dp_dy = vec2(0.0, 1.0).toVar();",
+        "    const sum = vec4(0.0).toVar();",
+        "    const total = float(0.0).toVar();",
+        "    const frequency = float(1.0).toVar();",
+        "    const weight = float(1.0).toVar();",
+        "    Loop({ start: int(0), end: int(count), type: 'int', condition: '<' }, ({ i }) => {",
+        "        const angle = direction.add(spread.mul(fract(float(i).mul(0.618034).add(0.5)).mul(2.0).sub(1.0))).toVar();",
+        "        const dir = vec2(cos(angle), sin(angle)).toVar();",
+        "        const phase = dot(dir, p).mul(frequency).sub(time.mul(sqrt(frequency))).add(float(i).mul(2.4)).toVar();",
+        "        const s = sin(phase).toVar();",
+        "        const c = cos(phase).toVar();",
+        "        const shape = weight.mul(exp(sharpness.mul(s.sub(1.0)))).toVar();",
+        "        const bend = shape.mul(sharpness.mul(c).mul(c).sub(s)).toVar();",
+        "        const slope = vec2(dot(dir, dp_dx), dot(dir, dp_dy)).mul(frequency).toVar();",
+        "        sum.addAssign(vec4(shape, slope.mul(sharpness).mul(c).mul(shape), bend.negate()));",
+        "        p.subAssign(dir.mul(pull).mul(c).mul(shape));",
+        "        dp_dx.subAssign(dir.mul(pull).mul(bend).mul(slope.x));",
+        "        dp_dy.subAssign(dir.mul(pull).mul(bend).mul(slope.y));",
+        "        total.addAssign(weight);",
+        "        frequency.mulAssign(1.18);",
+        "        weight.mulAssign(detail);",
+        "    });",
+        "    sum.divAssign(total);",
+        "    return vec4(sum.xyz, clamp(sum.w, 0.0, 1.0));",
+        "}, { position: 'vec2', time: 'float', count: 'float', direction: 'float', spread: 'float', sharpness: 'float', pull: 'float', detail: 'float', return: 'vec4' });"
     ]
 };
 
@@ -233,7 +264,7 @@ var VERTEX_VARIABLES = [
 
 var IMPORTS = FUNCTIONS.concat("mat3", "uniform", "uv", "time", "deltaTime", "positionWorld", "positionView", "positionLocal", "instanceIndex",
     "normalLocal", "normalWorldGeometry", "cameraPosition", "cameraNear", "cameraFar", "cameraViewMatrix",
-    "cameraProjectionMatrix", "getScreenPosition", "viewportOpaqueMipTexture", "inverseSqrt", "greaterThanEqual", "Fn", "If", "Loop",
+    "cameraProjectionMatrix", "getScreenPosition", "viewportOpaqueMipTexture", "inverseSqrt", "greaterThanEqual", "Fn", "If", "Loop", "int",
     "getViewPosition", "screenUV", "viewportDepthTexture", "cameraProjectionMatrixInverse")
     .filter(function(name){ return !HELPERS[name]; });
 

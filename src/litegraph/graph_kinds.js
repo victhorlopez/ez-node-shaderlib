@@ -13,7 +13,7 @@ var KINDS = {
 var ONLY_MATERIAL = {};
 ["core/Output", "constants/InstanceID", "coordinates/CameraToPixelWS", "coordinates/Depth", "coordinates/FrontFacing", "coordinates/InstanceGrid",
     "coordinates/NormalLocal", "coordinates/PixelNormalWS", "coordinates/SceneDepth", "coordinates/VertexPositionLocal", "coordinates/VertexPositionWS",
-    "math/Fresnel", "math/NormalBlend", "procedural/HeightToNormal", "texture/Triplanar"].forEach(function(type){ ONLY_MATERIAL[type] = true; });
+    "math/Fresnel", "math/NormalBlend", "procedural/HeightToNormal", "procedural/Waves", "texture/Triplanar"].forEach(function(type){ ONLY_MATERIAL[type] = true; });
 
 ShaderGraph.kinds = Object.keys(KINDS);
 

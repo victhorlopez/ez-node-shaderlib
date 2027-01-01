@@ -108,6 +108,14 @@ LGraphShader.prototype.getConnectionPos = function(is_input, slot, out)
     return out;
 }
 
+// The kind of material is seen in the node. It is not part of the title that is saved.
+LGraphShader.prototype.getTitle = function()
+{
+    var title = LGraphNode.prototype.getTitle.call(this);
+    var target = this.graph && this.graph.shader_target;
+    return target && target.materials ? title + " \u00b7 " + target.getMaterial(this.graph.material).label : title;
+}
+
 // called before drawing, the material can change at any time
 LGraphShader.prototype.updateInputs = function()
 {

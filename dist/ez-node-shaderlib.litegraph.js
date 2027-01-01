@@ -3581,7 +3581,9 @@ LGraphShader.MAX_INSTANCES = 10000;
 // Only for the materials of three.js, and `material`, that has the value of all the inputs that are not connected. New ones have to be added at the end: the links of the graphs are saved by position.
 LGraphShader.material_inputs = [["metalness","float"], ["roughness","float"], ["ao","float"], ["clearcoat","float"],
     ["clearcoat roughness","float"], ["sheen","vec3"], ["sheen roughness","float"], ["iridescence","float"],
-    ["transmission","float"], ["thickness","float"], ["material","Material"]];
+    ["transmission","float"], ["thickness","float"], ["material","Material"],
+    ["subsurface color","vec3"], ["subsurface distortion","float"], ["subsurface ambient","float"],
+    ["subsurface attenuation","float"], ["subsurface power","float"], ["subsurface scale","float"]];
 
 LGraphShader.prototype.addMaterialInputs = function()
 {
@@ -6255,16 +6257,16 @@ function addFunction(type, use, input, result, properties)
 
 addHelp("core/Output", {
     use: "The material. Every graph has exactly one. What is not connected has the default value of three.js. Each kind of material only uses some of the inputs, and the others are ignored: " +
-        "Standard and Physical are the realistic ones, with metalness and roughness",
+        "Standard and Physical are the realistic ones, with metalness and roughness, and Subsurface is Physical with light that goes through, for skin, wax and leaves",
     inputs: [
         ["albedo", "base color, a vec3 or a vec4. For a metal it is the color of its reflections. White without a link"],
         ["normal", "direction of the surface, from HeightToNormal or from the Color of a TextureSample with texture_type `Normal map`. The one of the mesh without a link"],
         ["emission", "light that the surface gives, added to the rest. A color, multiplied to make it stronger. It does not light other objects"],
-        ["specular", "strength of the reflections, from 0 to 1. Only Physical and Phong"],
+        ["specular", "strength of the reflections, from 0 to 1. Only Physical, Subsurface and Phong"],
         ["gloss", "only Phong: how small the highlight is, from 1 (wide) to 200 (a point). 30 without a link"],
         ["alpha", "opacity, from 0 to 1. It is only seen with `blending` on, in the scene"],
         ["alpha clip", "the pixels where it is less than `alpha_threshold`, that is 0.5, are not drawn. For holes with a hard edge"],
-        ["refraction", "index of refraction: 1.33 is water, 1.5 glass and 2.4 diamond. Connecting it makes the material see-through. Only Physical"],
+        ["refraction", "index of refraction: 1.33 is water, 1.5 glass and 2.4 diamond. Connecting it makes the material see-through. Only Physical and Subsurface"],
         ["vertex offset", "moves the vertices. A number moves them along the normal and a vec3 in any direction. The meshes measure about 1, so 0.05 is already a lot. What is connected is calculated in the vertices, so small details are lost"],
         ["metalness", "0 is not a metal and 1 is a metal. Values between them are only for the borders. 0 without a link"],
         ["roughness", "0 is a mirror and 1 is matte. What makes materials believable is that it changes along the surface. 1 without a link"],
@@ -6276,7 +6278,13 @@ addHelp("core/Output", {
         ["iridescence", "colors that change with the angle, like in a soap bubble or oil, from 0 to 1"],
         ["transmission", "how much light goes through, from 0 to 1. For glass and water. The albedo tints it. It is better than alpha for them"],
         ["thickness", "how much material the light goes through, for the refraction. About 0.5 for these meshes"],
-        ["material", "everything from a Material or MaterialMix node. What is connected to another input replaces that part"]
+        ["material", "everything from a Material or MaterialMix node. What is connected to another input replaces that part"],
+        ["subsurface color", "only Subsurface, like the rest of them: color of the light that goes through, seen when the light is behind the object. Without a link there is none. Multiply it by a mask that is white where the object is thin, like in the ears"],
+        ["subsurface distortion", "how much the normal changes the direction of that light, from 0 to 1. 0.1 without a link"],
+        ["subsurface ambient", "light that goes through from any direction. It is added once for each light. 0 without a link"],
+        ["subsurface attenuation", "multiplies all the light that goes through, also the ambient one. 0.1 without a link"],
+        ["subsurface power", "how small the glow around the light is, from 1 (wide) to 16. 2 without a link"],
+        ["subsurface scale", "strength of the glow, without the ambient one. 10 without a link"]
     ],
     properties: {
         based_on: "address or name of the work that the graph is based on, it is shown over the preview",

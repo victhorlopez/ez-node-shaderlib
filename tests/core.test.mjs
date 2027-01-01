@@ -144,3 +144,12 @@ test('the functions of the patterns are only written if they are used', () => {
     assert.match(create(nodes.voronoi('value_1', 'v_coord', '5.000', '0.0', '1.000')).material_code, /const voronoi = Fn/);
     assert.doesNotMatch(create(nodes.declare('float', 'value_1', '0.5')).material_code, /Fn\(/);
 });
+
+test('the light that goes through is only in the subsurface material', () => {
+    const code = createMaterial('subsurface power', '3.0', 'subsurface').material_code;
+    assert.match(code, /new THREE\.MeshSSSNodeMaterial\(\)/);
+    assert.match(code, /material\.thicknessPowerNode = value_1;/);
+    assert.match(createMaterial('subsurface color', '0.5', 'subsurface').material_code, /material\.thicknessColorNode = value_1\.xyz;/);
+    assert.match(createMaterial('clearcoat', '0.5', 'subsurface').material_code, /material\.clearcoatNode = value_1;/); // it has what Physical has
+    assert.doesNotMatch(createMaterial('subsurface color', '0.5', 'physical').material_code, /value_1/);
+});

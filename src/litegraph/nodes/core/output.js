@@ -56,7 +56,9 @@ LGraphShader.MAX_INSTANCES = 10000;
 // Only for the materials of three.js, and `material`, that has the value of all the inputs that are not connected. New ones have to be added at the end: the links of the graphs are saved by position.
 LGraphShader.material_inputs = [["metalness","float"], ["roughness","float"], ["ao","float"], ["clearcoat","float"],
     ["clearcoat roughness","float"], ["sheen","vec3"], ["sheen roughness","float"], ["iridescence","float"],
-    ["transmission","float"], ["thickness","float"], ["material","Material"]];
+    ["transmission","float"], ["thickness","float"], ["material","Material"],
+    ["subsurface color","vec3"], ["subsurface distortion","float"], ["subsurface ambient","float"],
+    ["subsurface attenuation","float"], ["subsurface power","float"], ["subsurface scale","float"]];
 
 LGraphShader.prototype.addMaterialInputs = function()
 {

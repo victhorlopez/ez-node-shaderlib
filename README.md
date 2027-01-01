@@ -26,7 +26,7 @@ Load `litegraph.js`, `dist/ez-node-shaderlib.core.js` and `dist/ez-node-shaderli
 
 `three-nodes` gives `material_code` instead of the vertex and fragment code. It makes a material that is lit by the lights of the scene:
 
-    graph.material = "standard"; // or physical, phong, lambert, toon, basic
+    graph.material = "standard"; // or physical, subsurface, phong, lambert, toon, basic
     var file = EZShaderLib.targets["three-nodes"].exportFile(graph.generateShader(EZShaderLib.targets["three-nodes"]));
 
 If a node has a title, its variable has it in the name: `node.setTitle("Inner speed")` makes `mul_12` be `mul_Inner_speed`. Accents, spaces and

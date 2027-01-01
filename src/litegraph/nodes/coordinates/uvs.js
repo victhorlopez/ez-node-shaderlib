@@ -13,7 +13,7 @@ function LGraphUVs()
 }
 
 LGraphUVs.title = "TextureCoords";
-LGraphUVs.desc = "Texture coordinates";
+LGraphUVs.desc = "Texture coordinates: where each point is in an image, with its tiling";
 
 LGraphUVs.prototype.onExecute = function()
 {

@@ -8,7 +8,7 @@ function LGraphTime()
 }
 
 LGraphTime.title = "Time";
-LGraphTime.desc = "Time since execution started";
+LGraphTime.desc = "Seconds since the start, for animations";
 
 
 LGraphTime.prototype.onExecute = function()

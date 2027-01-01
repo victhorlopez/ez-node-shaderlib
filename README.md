@@ -46,6 +46,7 @@ The graph keeps a copy in `graph.materials`, and it is saved with it. `src/liteg
 Adding a node
 -----
 Register it with `LiteGraph.registerShaderNodeType`, that also gives it the methods of `ShaderNode`. The files of `src/litegraph/nodes` are examples.
+Write what it is for in `src/litegraph/node_help.js`: people read it, and also the agents that make graphs.
 
 Adding a target
 -----

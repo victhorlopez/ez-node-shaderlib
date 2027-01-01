@@ -161,9 +161,10 @@ function getText(code)
     return getPieceText(code.fragment) + "\n" + code.getOutputVar();
 }
 
-function generatePreview(graph, node, colors)
+function generatePreview(graph, node, colors, slot)
 {
-    var slot = getPreviewSlot(node);
+    if(slot === undefined)
+        slot = getPreviewSlot(node);
     var path = node.node_path && node.node_path[slot];
     if(!path)
         return null;
@@ -218,7 +219,24 @@ ShaderGraph.prototype.generatePreviews = function(target)
 {
     var nodes = this.getShaderNodes().filter(function(node){ return node.isPreviewVisible(); });
     var shaders = {};
-    if(!nodes.length)
+    this.generateOutputPreviews(target, nodes.map(function(node){ return {node: node}; })).forEach(function(shader, i){
+        if(shader)
+            shaders[nodes[i].id] = shader;
+    });
+    return shaders;
+};
+
+/**
+ * The same for some outputs, also of the nodes that do not show a preview
+ * @method generateOutputPreviews
+ * @param {Object} target one of EZShaderLib.targets
+ * @param {Array} requests [{node, slot}]. Without slot it is the output that the preview of the node shows
+ * @return {Array} the shader of each one, null if it does not have a value
+ */
+ShaderGraph.prototype.generateOutputPreviews = function(target, requests)
+{
+    var shaders = requests.map(function(){ return null; });
+    if(!requests.length)
         return shaders;
     var colors = {};
     (this.shader_output && this.shader_output.samplers || []).forEach(function(sampler){ colors[sampler.uniform] = !!sampler.color; });
@@ -230,12 +248,10 @@ ShaderGraph.prototype.generatePreviews = function(target)
     }
     graph.updateVarNames();
     EZShaderLib.withTarget(target, function(){
-        nodes.forEach(function(node){
-            var copy = graph.getNodeById(node.id);
+        requests.forEach(function(request, i){
+            var copy = graph.getNodeById(request.node.id);
             try {
-                var shader = copy && generatePreview(graph, copy, colors);
-                if(shader)
-                    shaders[node.id] = shader;
+                shaders[i] = copy && generatePreview(graph, copy, colors, request.slot) || null;
             } catch(error) { // it is not finished, or it has something that the target refuses
                 return;
             }

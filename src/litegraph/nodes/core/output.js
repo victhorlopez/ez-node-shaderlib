@@ -45,7 +45,7 @@ function LGraphShader()
 }
 
 LGraphShader.title = "Output";
-LGraphShader.desc = "Output Main Node";
+LGraphShader.desc = "The material: what is connected here is what is seen";
 LGraphShader.skip_list = true; // every graph has one already
 
 

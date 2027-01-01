@@ -1,3 +1,6 @@
+import { CodePiece, PProcedural } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 function LGraphHeightToNormal()
 {
     this.addShaderOutput("normal","vec3", {vec3:1});

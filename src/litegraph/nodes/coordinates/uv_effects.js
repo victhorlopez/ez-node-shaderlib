@@ -1,7 +1,7 @@
-require('../formula_node');
+import { PFormula, PUVs } from '../../../core/index.js';
+import { registerFormulaNode } from '../formula_node.js';
 
 // Nodes that move the texture coordinates around a point
-(function(){
 
 // Turns what is seen counterclockwise, `angle` is in degrees
 function rotate(w, delta, angle, p)
@@ -44,5 +44,3 @@ registerFormulaNode("coordinates/Twirl", {
         return ["vec2", rotate(w, delta, w.op("float", "*", distance, angle), p)];
     }
 });
-
-})();

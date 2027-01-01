@@ -1,8 +1,8 @@
+import { CodePiece } from '../../code_piece.js';
+import { ShaderCode } from '../../shader_code.js';
+import { EZShaderLib } from '../../shaderlib.js';
 
-require(CodePiece);
-declare(PUVs);
-
-var PUVs = {};
+export var PUVs = {};
 
 PUVs.id = "uvs";
 PUVs.includes = { v_coord: 1};

@@ -1,5 +1,8 @@
+import { EZShaderLib, PReflected, PTextureSampleCube } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { LGraphTexture } from './texturesample.js';
 
-function LGraphCubemap()
+export function LGraphCubemap()
 {
     this.addShaderOutput("Cubemap","Cubemap");
     this.addShaderOutput("Color","vec4", {vec4:1});
@@ -63,4 +66,3 @@ LGraphCubemap.prototype.onGetNullCode = function(slot)
 }
 
 LiteGraph.registerShaderNodeType("texture/"+LGraphCubemap.title, LGraphCubemap );
-window.LGraphCubemap = LGraphCubemap;

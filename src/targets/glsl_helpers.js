@@ -1,3 +1,5 @@
+import { EZShaderLib } from '../core/shaderlib.js';
+
 // Functions that some nodes call, for every dialect of GLSL. The ones of three_nodes.js do the same, so the patterns do not
 // change with the target: a change here has to be done there too.
 function getFoldedNoise(name, value, result)

@@ -1,3 +1,5 @@
+import { hashString } from './shaderlib.js';
+
 /**
  * Created by vik on 26/01/2015.
  */
@@ -7,7 +9,7 @@ CodePiece.VERTEX = 1;
 CodePiece.FRAGMENT = 2;
 CodePiece.BOTH = 3;
 CodePiece.ORDER_MODIFIER = 0;
-function CodePiece(order)
+export function CodePiece(order)
 {
     this.header = {}; // map for custom uniforms or variants
     this.body_hash = {}; // body hashmap

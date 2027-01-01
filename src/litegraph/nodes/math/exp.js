@@ -1,5 +1,5 @@
-
-require('1param_node');
+import { LiteGraph } from '../../helpers.js';
+import { LGraph1ParamNode } from '../1param_node.js';
 
 function LGraphExp()
 {
@@ -23,4 +23,3 @@ LGraphExp.desc = "2 raised to the value";
 
 LiteGraph.extendClass(LGraphExp,LGraph1ParamNode);
 LiteGraph.registerShaderNodeType("math/"+LGraphExp.title, LGraphExp);
-

@@ -1,8 +1,7 @@
-require(ShaderCode);
-require(CodePiece);
-declare(PTime);
+import { CodePiece } from '../code_piece.js';
+import { ShaderCode } from '../shader_code.js';
 
-var PTime = {};
+export var PTime = {};
 
 PTime.id = "time";
 PTime.includes = {u_time:1};

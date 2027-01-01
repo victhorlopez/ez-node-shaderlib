@@ -1,3 +1,6 @@
+import { EZShaderLib } from '../core/shaderlib.js';
+import './glsl.js';
+
 /**
  * The dialects of GLSL have the methods of glsl.js, and add this for ShaderConstructor:
  *
@@ -56,12 +59,12 @@ EZShaderLib.targets.webgl = Object.assign({}, EZShaderLib.glsl, {
     }
 });
 
-function toTemplateLiteral(code)
+export function toTemplateLiteral(code)
 {
     return "`" + code.replace(/[\\`]|\$\{/g, "\\$&") + "`";
 }
 
-function exportTextures(shader, textures)
+export function exportTextures(shader, textures)
 {
     if(!textures){
         textures = {};
@@ -74,7 +77,7 @@ function exportTextures(shader, textures)
 }
 
 // How to draw the copies of the mesh, for the files of three.js
-function getInstancesComment(shader, start)
+export function getInstancesComment(shader, start)
 {
     return shader.instances > 1 ? start + "It is made for " + shader.instances + " copies of the mesh: new THREE.InstancedMesh(geometry, material, " +
         shader.instances + ")\n" : "";

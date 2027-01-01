@@ -1,3 +1,7 @@
+import { CodePiece } from './code_piece.js';
+import { ShaderCode } from './shader_code.js';
+import { EZShaderLib } from './shaderlib.js';
+
 /**
  * The code of a material that is inside another graph goes in its own function. In the body of a CodePiece, the line that calls
  * it is an item with `call`, that is not text until writeCalls:

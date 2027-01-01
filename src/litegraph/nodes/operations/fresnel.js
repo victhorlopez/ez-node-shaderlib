@@ -1,3 +1,6 @@
+import { EZShaderLib, PFresnel } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 //UVS
 function LGraphFresnel()
 {
@@ -63,4 +66,3 @@ LGraphFresnel.prototype.processInputCode = function(scope)
 //}
 
 LiteGraph.registerShaderNodeType("math/"+LGraphFresnel.title, LGraphFresnel);
-

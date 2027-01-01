@@ -1,6 +1,7 @@
+import { CodePiece, EZShaderLib } from '../../core/index.js';
+import { LiteGraph } from '../helpers.js';
 
-
-function LGraph3ParamNode()
+export function LGraph3ParamNode()
 {
     this.addShaderOutput("Result","", this.getOutputTypes(), this.getOutputExtraInfo() );
     this.addShaderInput("A","", this.getInputTypesA(), this.getInputExtraInfoA());
@@ -126,4 +127,3 @@ LGraph3ParamNode.prototype.getOutputExtraInfo = function()
 
 
 //LiteGraph.registerNodeType("texture/reflect", LGraphReflect);
-

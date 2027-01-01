@@ -1,4 +1,8 @@
-function LGraphTexture()
+import { EZShaderLib, PTextureSample, PUVs } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { ShaderNode } from '../../shader_node.js';
+
+export function LGraphTexture()
 {
     this.addShaderOutput("Texture","Texture",{Texture:1});
     this.addShaderOutput("Color","vec4", {vec4:1});
@@ -203,4 +207,3 @@ LGraphTexture.prototype.onGetNullCode = function(slot)
 
 
 LiteGraph.registerShaderNodeType("texture/"+LGraphTexture.title, LGraphTexture );
-window.LGraphTexture = LGraphTexture;

@@ -1,7 +1,8 @@
-require(CodePiece);
-declare(PTextureSampleCube);
+import { CodePiece } from '../../code_piece.js';
+import { ShaderCode } from '../../shader_code.js';
+import { EZShaderLib } from '../../shaderlib.js';
 
-var PTextureSampleCube = {};
+export var PTextureSampleCube = {};
 
 PTextureSampleCube.id = "texture_sample_cube";
 PTextureSampleCube.includes = {};
@@ -39,6 +40,3 @@ PTextureSampleCube.getCode = function (params) {
 
     return new ShaderCode(vertex, fragment, out_var);
 }
-
-
-

@@ -1,5 +1,5 @@
-require('./operation');
-
+import { LiteGraph } from '../../helpers.js';
+import { LGraphOperation } from './operation.js';
 
 function LGraphDivOp()
 {
@@ -17,4 +17,3 @@ LGraphDivOp.desc = "A divided by B";
 //LGraphMulDiv.prototype.constructor = LGraphMulDiv;
 LiteGraph.extendClass(LGraphDivOp,LGraphOperation);
 LiteGraph.registerShaderNodeType("math/"+LGraphDivOp.title, LGraphDivOp);
-

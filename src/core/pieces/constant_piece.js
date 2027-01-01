@@ -1,9 +1,8 @@
-require(CodePiece);
-declare(PConstant);
+import { CodePiece } from '../code_piece.js';
+import { ShaderCode } from '../shader_code.js';
+import { EZShaderLib } from '../shaderlib.js';
 
-
-
-function PConstant (type, name) {
+export function PConstant (type, name) {
     this.type = type;
     this.name = name;
     this.id = "constant";
@@ -55,4 +54,3 @@ PConstant.prototype.getCode = function (params) {
 PConstant.prototype.setType = function (t) {
     this.type = t;
 }
-

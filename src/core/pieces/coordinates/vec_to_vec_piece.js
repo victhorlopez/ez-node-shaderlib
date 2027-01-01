@@ -1,9 +1,8 @@
-require(CodePiece);
-declare(PVecToVec);
+import { CodePiece } from '../../code_piece.js';
+import { ShaderCode } from '../../shader_code.js';
+import { EZShaderLib } from '../../shaderlib.js';
 
-
-
-function PVecToVec () {
+export function PVecToVec () {
     this.id = "vec_to_vec";
     this.includes = {};
 }
@@ -77,6 +76,3 @@ PVecToVec.prototype.getCode = function (params) {
 
     return new ShaderCode(vertex, fragment, out_var);
 }
-
-
-

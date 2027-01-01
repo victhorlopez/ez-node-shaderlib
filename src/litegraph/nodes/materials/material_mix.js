@@ -1,3 +1,5 @@
+import { LiteGraph } from '../../helpers.js';
+
 // From one material to another. It has no code: it is a Mix for each channel, see material_expansion.js
 function LGraphMaterialMix()
 {

@@ -1,3 +1,6 @@
+import { EZShaderLib } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 //UVS
 function LGraphReflect()
 {
@@ -44,4 +47,3 @@ LGraphReflect.prototype.processInputCode = function(scope)
 }
 
 LiteGraph.registerShaderNodeType("math/"+LGraphReflect.title, LGraphReflect);
-

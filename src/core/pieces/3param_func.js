@@ -1,6 +1,6 @@
-require(CodePiece);
-declare(P3ParamFunc);
-
+import { CodePiece } from '../code_piece.js';
+import { ShaderCode } from '../shader_code.js';
+import { EZShaderLib } from '../shaderlib.js';
 
 // object representing glsl 2 param function
 function P3ParamFunc (type, name) {
@@ -60,6 +60,3 @@ EZShaderLib.CodeLib["refract"] = new P3ParamFunc (undefined, "refract");
 EZShaderLib.CodeLib["mix"] = new P3ParamFunc (undefined, "mix");
 EZShaderLib.CodeLib["smoothstep"] = new P3ParamFunc (undefined, "smoothstep");
 EZShaderLib.CodeLib["clamp"] = new P3ParamFunc (undefined, "clamp");
-
-
-

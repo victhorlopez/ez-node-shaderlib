@@ -1,3 +1,6 @@
+import { PFormula, PInstanceID } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 function LGraphInstanceGrid()
 {
     this.addShaderOutput("position","vec3", {vec3:1});

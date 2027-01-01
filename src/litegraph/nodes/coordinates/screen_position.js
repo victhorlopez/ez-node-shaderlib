@@ -1,3 +1,6 @@
+import { PScreenPosition } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 function LGraphScreenPosition()
 {
     this.addShaderOutput("position","vec2", {vec2:1});

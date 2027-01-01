@@ -1,8 +1,8 @@
-require(CodePiece);
-declare(PPixelNormalWS);
+import { CodePiece } from '../../code_piece.js';
+import { ShaderCode } from '../../shader_code.js';
+import { EZShaderLib } from '../../shaderlib.js';
 
-
-var PPixelNormalWS = {};
+export var PPixelNormalWS = {};
 
 PPixelNormalWS.id = "pixel_normal_ws";
 PPixelNormalWS.includes = {u_model: 1, a_normal: 1, v_normal: 1};

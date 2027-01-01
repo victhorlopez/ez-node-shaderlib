@@ -1,6 +1,6 @@
-
-require('3param_node');
-
+import { PConstant } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { LGraph3ParamNode } from '../3param_node.js';
 
 function LGraphMix()
 {
@@ -70,4 +70,3 @@ LGraphMix.prototype.onDrawBackground = function(ctx)
 
 LiteGraph.extendClass(LGraphMix,LGraph3ParamNode);
 LiteGraph.registerShaderNodeType("math/"+LGraphMix.title, LGraphMix);
-

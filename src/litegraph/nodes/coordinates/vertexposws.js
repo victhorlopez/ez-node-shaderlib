@@ -1,3 +1,5 @@
+import { PVertexPosWS } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
 
 function LGraphVertexPosWS()
 {
@@ -27,5 +29,3 @@ LGraphVertexPosWS.prototype.processInputCode = function()
 }
 
 LiteGraph.registerShaderNodeType("coordinates/"+LGraphVertexPosWS.title, LGraphVertexPosWS);
-
-

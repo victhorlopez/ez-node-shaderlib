@@ -1,3 +1,6 @@
+import { PNormalLocal } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 function LGraphNormalLocal()
 {
     this.addShaderOutput("normal","vec3", {vec3:1});

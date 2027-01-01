@@ -4,6 +4,7 @@ import './graph_kinds.js';
 import './portability.js';
 import './material_expansion.js';
 import './graph_layout.js';
+import './link_chips.js';
 import './node_help.js';
 
 export { ShaderNode } from './shader_node.js';

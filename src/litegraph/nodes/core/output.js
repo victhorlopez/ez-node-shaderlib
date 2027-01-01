@@ -63,7 +63,8 @@ LGraphShader.material_inputs = [["metalness","float"], ["roughness","float"], ["
     ["clearcoat roughness","float"], ["sheen","vec3"], ["sheen roughness","float"], ["iridescence","float"],
     ["transmission","float"], ["thickness","float"], ["material","Material"],
     ["subsurface color","vec3"], ["subsurface distortion","float"], ["subsurface ambient","float"],
-    ["subsurface attenuation","float"], ["subsurface power","float"], ["subsurface scale","float"]];
+    ["subsurface attenuation","float"], ["subsurface power","float"], ["subsurface scale","float"],
+    ["anisotropy","float"], ["anisotropy angle","float"]];
 
 LGraphShader.prototype.addMaterialInputs = function()
 {

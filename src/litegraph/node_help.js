@@ -73,7 +73,9 @@ addHelp("core/Output", {
         ["subsurface ambient", "light that goes through from any direction. It is added once for each light. 0 without a link"],
         ["subsurface attenuation", "multiplies all the light that goes through, also the ambient one. 0.1 without a link"],
         ["subsurface power", "how small the glow around the light is, from 1 (wide) to 16. 2 without a link"],
-        ["subsurface scale", "strength of the glow, without the ambient one. 10 without a link"]
+        ["subsurface scale", "strength of the glow, without the ambient one. 10 without a link"],
+        ["anisotropy", "how long the highlight is in one direction, from 0 to 1. For hair, satin and brushed metal. It needs a roughness that is not 1, and a mesh with texture coordinates. Only Physical and Subsurface. 0 without a link"],
+        ["anisotropy angle", "direction in which the highlight is long, in degrees: 0 is along U and 90 along V. It is across the hairs or the scratches: 0 if they go along V. 0 without a link"]
     ],
     properties: {
         based_on: "address or name of the work that the graph is based on, it is shown over the preview",

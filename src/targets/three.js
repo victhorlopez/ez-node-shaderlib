@@ -26,6 +26,7 @@ EZShaderLib.targets.three = Object.assign({}, EZShaderLib.glsl, {
     eye: "cameraPosition",
     output: "frag_color",
 
+    localEye: function() { return "(inverse(" + this.model + ") * vec4(" + this.eye + ", 1.0)).xyz"; },
     sample2D: function(id, uv) { return "texture(" + id + ", " + uv + ")"; },
     sampleCube: function(id, dir) { return "texture(" + id + ", " + dir + ")"; },
 

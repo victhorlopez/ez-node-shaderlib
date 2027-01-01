@@ -36,6 +36,7 @@ var glsl_locals = {
  *                                  "camera", or from the camera but "linear", from 0 to 1. If the scene can't be read it is far
  *   frontFacing(name, is_vertex)   declares a float, 1 in the front of the surface and 0 in the back
  *   worldNormal(normal, is_vertex) a normal in the space of the object, in world space
+ *   localEye()                     the position of the camera in the space of the object, only in the vertex shader
  *   worldNormalHeader()            what worldNormal has to declare before main in the fragment shader, or nothing
  *   helper(name)                   code of a function that the ones above call, or nothing if the target adds it by itself
  *   materialFunction(call)         the function of a material that is inside another graph, see material_call.js. Returns {name, code, call}:
@@ -168,6 +169,8 @@ EZShaderLib.glsl = {
 
     frontFacing: function(name, is_vertex) { return this.declare("float", name, is_vertex ? "1.0" : "gl_FrontFacing ? 1.0 : 0.0"); },
     worldNormal: function(normal) { return "normalize((" + this.model + " * vec4(" + normal + ", 0.0)).xyz)"; },
+    // there is no inverse() in WebGL 1, so there it is only right if the object is not turned or scaled
+    localEye: function() { return this.eye + " - " + this.model + "[3].xyz"; },
     worldNormalHeader: function() { return "uniform mat4 " + this.model + ";\n"; }, // the vertex shader always has it
 
     helper: function(name) { return EZShaderLib.glsl_helpers[name]; },

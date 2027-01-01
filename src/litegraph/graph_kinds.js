@@ -11,7 +11,7 @@ var KINDS = {
 
 // They read the mesh, and the image of the scene has none
 var ONLY_MATERIAL = {};
-["core/Output", "constants/InstanceID", "coordinates/CameraToPixelWS", "coordinates/Depth", "coordinates/FrontFacing", "coordinates/InstanceGrid",
+["core/Output", "constants/InstanceID", "coordinates/CameraToPixelWS", "coordinates/Depth", "coordinates/FrontFacing", "coordinates/InfiniteFloor", "coordinates/InstanceGrid",
     "coordinates/NormalLocal", "coordinates/PixelNormalWS", "coordinates/SceneDepth", "coordinates/VertexPositionLocal", "coordinates/VertexPositionWS",
     "math/Fresnel", "math/NormalBlend", "procedural/HeightToNormal", "procedural/Waves", "procedural/Volume", "texture/Triplanar"].forEach(function(type){ ONLY_MATERIAL[type] = true; });
 

@@ -125,6 +125,19 @@ test('refraction is added to the albedo, unless the graph uses transmission', ()
     }
 });
 
+test('the anisotropy is a vector with its angle', () => {
+    const target = lib.targets['three-nodes'];
+    const create = (material, ...inputs) => lib.withTarget(target, () => target.createShader(material, Object.fromEntries(inputs.map((input, i) => {
+        const piece = new lib.CodePiece(i);
+        piece.setBody(target.declare('float', `value_${i}`, '0.5'));
+        return [input, new lib.ShaderCode(new lib.CodePiece(i), piece, `value_${i}`)];
+    }))).material_code);
+    assert.match(create('physical', 'anisotropy'), /material\.anisotropyNode = vec2\(value_0, 0\.0\);/);
+    assert.match(create('subsurface', 'anisotropy', 'anisotropy angle'), /material\.anisotropyNode = mul\(vec2\(cos\(mul\(value_1, .*\), value_0\);/);
+    assert.doesNotMatch(create('physical', 'anisotropy angle'), /anisotropyNode/);
+    assert.doesNotMatch(create('standard', 'anisotropy'), /anisotropyNode/);
+});
+
 test('the functions of the patterns are only written if they are used', () => {
     const { glsl, targets } = lib;
     assert.match(glsl.helper('voronoi'), /vec3 voronoi\(/);

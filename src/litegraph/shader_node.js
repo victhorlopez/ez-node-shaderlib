@@ -211,6 +211,8 @@ ShaderNode.prototype.compareNodeTypes = function(origin_node, output, slot)
     var input = this.inputs[slot];
     if(output.type && output.type == input.type)
         return true;
+    if(output.type == "Material" || input.type == "Material") // it is not a value
+        return false;
     if(!origin_node.is_shader_node) // there is no code to take from it
         return false;
 

@@ -61,6 +61,7 @@ const bundles = [
             'src/litegraph/helpers.js',
             'src/litegraph/shader_node.js',
             'src/litegraph/shader_graph.js',
+            'src/litegraph/material_expansion.js',
             'src/litegraph/shader_graph_canvas.js',
             'src/litegraph/nodes/1param_node.js',
             'src/litegraph/nodes/2param_node.js',
@@ -114,6 +115,9 @@ const bundles = [
             'src/litegraph/nodes/procedural/noise.js',
             'src/litegraph/nodes/procedural/voronoi.js',
             'src/litegraph/nodes/procedural/height_to_normal.js',
+            'src/litegraph/nodes/materials/convert.js',
+            'src/litegraph/nodes/materials/material.js',
+            'src/litegraph/nodes/materials/material_mix.js',
         ],
     },
 ];

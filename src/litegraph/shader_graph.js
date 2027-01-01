@@ -11,6 +11,7 @@ ShaderGraph.prototype = Object.create(LGraph.prototype, {constructor: {value: Sh
 ShaderGraph.prototype.clear = function()
 {
     this.globals = {}; // for the global vars in shaders
+    this.materials = {}; // other graphs that are used in this one, see material_expansion.js
     this.shader_output = null;
     this.material = EZShaderLib.targets["three-nodes"].default_material; // configure replaces it if it is saved
     LGraph.prototype.clear.call(this);
@@ -19,6 +20,9 @@ ShaderGraph.prototype.clear = function()
 ShaderGraph.prototype.onSerialize = function(data)
 {
     data.material = this.material;
+    var materials = this.getUsedMaterials();
+    if(Object.keys(materials).length)
+        data.materials = materials;
 };
 
 ShaderGraph.prototype.updateExecutionOrder = function()
@@ -28,7 +32,8 @@ ShaderGraph.prototype.updateExecutionOrder = function()
     LGraph.prototype.updateExecutionOrder.call(this);
     this.getShaderNodes().forEach(function(node){ node.processNodePath(); });
     this.checkLinksIntegrity();
-    LiteGraph.dispatchEvent("contentChange", null, null);
+    if(!this.is_temporary)
+        LiteGraph.dispatchEvent("contentChange", null, null);
 };
 
 // in execution order. A graph can also have other nodes, like the ones of a type that is not registered.

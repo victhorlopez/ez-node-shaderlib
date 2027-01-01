@@ -17,6 +17,8 @@ function LGraphPanner()
 LGraphPanner.title = "Panner";
 LGraphPanner.desc = "Moves the input";
 
+LGraphPanner.prototype.uv_input = 0;
+
 
 LGraphPanner.prototype.onExecute = function()
 {

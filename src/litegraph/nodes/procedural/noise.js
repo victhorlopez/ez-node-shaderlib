@@ -41,6 +41,7 @@ function LGraphNoise()
 LGraphNoise.title = "Noise";
 LGraphNoise.desc = "Smooth random pattern, from 0 to 1. Time changes its shape";
 
+LGraphNoise.prototype.uv_input = 0;
 LGraphNoise.prototype.onConfigure = updatePatternInput;
 
 LGraphNoise.prototype.processInputCode = function(scope)

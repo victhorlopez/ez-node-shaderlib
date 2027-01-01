@@ -42,7 +42,7 @@ PProcedural.addNextPixel = function (code, derivative) {
     var body = piece.getBody();
     var rename = function(text){
         return text.replace(/(^|[^.\w])([A-Za-z_]\w*)/g, function(match, before, name){
-            if(name == "v_coord" || name == "v_pos")
+            if(name == "v_coord" || name == "v_pos" || name == "v_local_pos")
                 used[name] = true;
             else if(!renamed[name])
                 return match;
@@ -62,7 +62,7 @@ PProcedural.addNextPixel = function (code, derivative) {
         return null;
     var first = items.length ? items[0].order - 1 : piece.order - 1;
     Object.keys(used).forEach(function(name){
-        piece.setBody(target.declare(name == "v_pos" ? "vec3" : "vec2", name + suffix, target.operation("+", name, derivative + "(" + name + ")")), first);
+        piece.setBody(target.declare(name == "v_coord" ? "vec2" : "vec3", name + suffix, target.operation("+", name, derivative + "(" + name + ")")), first);
     });
     copies.forEach(function(copy){ piece.setBody(copy.str, copy.order); });
     return result;

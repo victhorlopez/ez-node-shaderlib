@@ -38,6 +38,28 @@ test('each target writes its own code', () => {
     assert.doesNotMatch(three.vertex_code + three.fragment_code, /attribute|varying|texture2D|gl_FragColor|a_vertex|u_mvp|u_eye/);
 });
 
+// What is connected to the vertex offset reads these variables, so they need a value before it
+test('the vertex offset has the position and the view direction', () => {
+    const { CodePiece, ShaderCode, ShaderConstructor, EMPTY_CODE: none } = lib;
+    for (const target of [lib.targets.webgl, lib.targets.three]) {
+        for (const [include, variable] of [['v_pos', 'v_pos'], ['v_local_pos', 'v_local_pos'], ['camera_to_pixel_ws', 'view_dir'], ['view_dir', 'view_dir']]) {
+            const code = lib.withTarget(target, () => {
+                const vertex = new CodePiece(1);
+                vertex.setIncludesFromMap({ [include]: 1 });
+                vertex.setBody(`float wave = ${variable}.y;\n`);
+                const offset = new ShaderCode(vertex, new CodePiece(1), 'wave');
+                return ShaderConstructor.createShader({}, none, none, none, none, none, none, none, none, offset).vertex_code;
+            });
+            const main = code.slice(code.indexOf('void main'));
+            const read = main.indexOf('float wave');
+            const position = variable === 'v_local_pos' ? 'v_local_pos = ' : 'v_pos = ';
+            assert.ok(main.indexOf(`${variable} = `) !== -1 && main.indexOf(`${variable} = `) < read, `${target.label} ${include}`);
+            assert.ok(main.indexOf(position) < read, `${target.label} ${include}`);
+            assert.ok(main.lastIndexOf(position) > main.indexOf('pos += '), 'the fragment shader gets the final position');
+        }
+    }
+});
+
 test('the target is restored, also after an error', () => {
     assert.throws(() => lib.withTarget(lib.targets.three, () => { throw new Error('x'); }));
     assert.equal(lib.target, null);

@@ -42,6 +42,14 @@ ShaderGraph.prototype.getOutputNode = function()
     return this.findNodesByType(ShaderGraph.getOutputType(this.kind))[0] || null;
 };
 
+// If it is a post-process that gives the image as it is: its output has the one of the scene, and nothing else
+ShaderGraph.prototype.isPassThrough = function()
+{
+    var output = this.kind == "postprocess" && this.getOutputNode();
+    var node = output && output.getInputNode(0);
+    return !!node && node.type == "postprocess/SceneColor" && !node.getInputNode(0);
+};
+
 // A file or a paste can have nodes that are not for this kind. It is better to say it than to give another image
 ShaderGraph.prototype.checkKind = function()
 {

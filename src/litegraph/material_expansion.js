@@ -1,7 +1,7 @@
 /**
  * Materials inside other graphs. The graph has a copy of each one in `materials`, as {name: {source, graph}}, and its Material
  * nodes say which one they use. Before writing the shader, a temporary graph is made with the nodes of the materials in the
- * place of the Material nodes, so neither the pieces nor the targets know that they exist.
+ * place of the Material nodes. What they give goes through a MaterialCall node, that puts their code in a function.
  *
  * What a material gives is a bundle of channels: the connected inputs of its Output node, by name. In the temporary graph each
  * channel is {from: [node id, slot], type, actual}. `actual` is the type of the slot, that may have to be converted to `type`.
@@ -139,6 +139,7 @@ function Expansion(graph, target, only)
     this.nodes = [];
     this.links = [];
     this.groups = [];
+    this.call_names = [];
     this.parameters = []; // the ones that have to be read from a Material node each time
     this.bottom = graph._nodes.reduce(function(bottom, node){ return Math.max(bottom, node.pos[1] + node.size[1]); }, 0);
 
@@ -186,6 +187,50 @@ Expansion.prototype.convert = function(channel)
         channel.converted = [info.id, 0];
     }
     return channel.converted;
+};
+
+// The name of the function of a material. The codes add some endings to it
+Expansion.prototype.getCallName = function(title)
+{
+    var that = this;
+    var name = ShaderNode.prototype.getTitleName.call({title: title, type: "materials/MaterialCall"}) || "graph";
+    function isFree(name)
+    {
+        return !that.call_names.some(function(other){
+            return name == other || [[name, other], [other, name]].some(function(pair){
+                return pair[0].indexOf(pair[1]) == 0 && /^(_(normal|nx|ny))+$/.test(pair[0].slice(pair[1].length));
+            });
+        });
+    }
+    var result = name;
+    for(var i = 2; !isFree(result); ++i)
+        result = name.replace(/_/g, "") + i;
+    this.call_names.push(result);
+    return result;
+};
+
+// Returns the channels of a material as the results of its function
+Expansion.prototype.addCall = function(channels, title, uv, pos)
+{
+    var names = Object.keys(channels);
+    if(!names.length)
+        return channels;
+    var that = this;
+    var info = this.create("materials/MaterialCall", {name: this.getCallName(title),
+        channels: names.map(function(name){ return {name: name, type: channels[name].type}; })}, pos);
+    info.outputs = [];
+    this.link(uv, info.id, 0);
+    var result = {};
+    names.forEach(function(name, i){
+        var type = channels[name].type;
+        var types = {};
+        types[type] = 1;
+        info.inputs.push({name: name, type: "", types: {float:1, vec2:1, vec3:1, vec4:1}, link: null});
+        info.outputs.push({name: name, type: type, types: types, links: []});
+        that.link(channels[name].from, info.id, i + 1);
+        result[name] = {from: [info.id, i], type: type, actual: type};
+    });
+    return result;
 };
 
 // What a material has in a channel that it does not use
@@ -297,6 +342,8 @@ Expansion.prototype.addGraph = function(data, inside)
 
         var materials = inside ? data.materials : that.graph.materials;
         var name = info.properties.material;
+        if(!name) // no graph was chosen yet
+            return {};
         if(!has(materials, name))
             throw new Error("The graph does not have the material " + name + ". Use Update in the menu of its node");
         if(!isExpanded(info)){ // it stays as it is
@@ -317,6 +364,12 @@ Expansion.prototype.addGraph = function(data, inside)
             pos: info.pos
         });
     }
+
+    // inside of its function, the texture coordinates are a parameter
+    var outer_uv = inside && inside.uv;
+    var is_function = inside && this.only === undefined;
+    if(is_function && outer_uv)
+        inside = Object.assign({}, inside, {uv: [this.create("materials/MaterialUVs", {}, inside.pos).id, 0]});
 
     // nodes
     var offset = inside ? this.placeGraph(data.nodes, inside) : [0, 0];
@@ -392,7 +445,7 @@ Expansion.prototype.addGraph = function(data, inside)
         if(from && has(described, input.name))
             channels[input.name] = {from: from, type: described[input.name].type, actual: described[input.name].actual};
     });
-    return channels;
+    return is_function ? this.addCall(channels, inside.title, outer_uv, inside.pos) : channels;
 };
 
 // The texture coordinates of a material, when something is connected to its UVs. Returns the slot that replaces them

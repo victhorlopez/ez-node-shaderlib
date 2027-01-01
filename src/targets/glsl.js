@@ -1,3 +1,9 @@
+// The variables of main that the function of a material may need, the rest are global
+var glsl_locals = {
+    fragment: {normal:"vec3", view_dir:"vec3", light_dir:"vec3", half_dir:"vec3", depth:"float", TBN:"mat3"},
+    vertex: {view_dir:"vec3", pixel_normal_ws:"vec3", reflected_vector:"vec3", depth:"float"}
+};
+
 /**
  * A target is the adapter between the pieces and a language. All of them have these methods, so the pieces never ask which
  * target is running:
@@ -22,6 +28,8 @@
  *   declaration                    regular expression that finds the name of the variables that are declared
  *   sceneDepth(name, is_vertex)    declares the distance to what is behind the surface, 1000 if the scene can't be read
  *   helper(name)                   code of a function that the ones above call, or nothing if the target adds it by itself
+ *   materialFunction(call)         the function of a material that is inside another graph, see material_call.js. Returns {name, code, call}:
+ *                                  the function and the line that calls it
  *   getInputDefault(name, material)   value of an input of Output that is not connected, when a material that has it is mixed
  *                                  with one that does not. The same number for the three channels of a color
  *   exportFile(shader, flags)      returns {name, content}, what is given to the user
@@ -40,6 +48,24 @@ EZShaderLib.glsl = {
     getInputDefault: function(name)
     {
         return name == "refraction" ? 1.5 : name == "emission" || name == "vertex offset" ? 0 : 1;
+    },
+
+    materialFunction: function(call)
+    {
+        var lines = call.body.getItems().map(function(item){ return "      " + item.str; })
+            .concat(call.outputs.map(function(output){ return "      out_" + output.name + " = " + output.value + ";\n"; })).join("");
+        var locals = glsl_locals[call.is_vertex ? "vertex" : "fragment"];
+        var used = Object.keys(locals).filter(function(name){ return new RegExp("\\b" + name + "\\b").test(lines); });
+        var params = (call.uvs ? ["vec2 " + CodePiece.UVS] : [])
+            .concat(used.map(function(name){ return locals[name] + " " + name; }),
+                call.outputs.map(function(output){ return "out " + output.type + " out_" + output.name; }));
+        var args = (call.uvs ? [call.uvs] : []).concat(used, call.outputs.map(function(output){ return output.variable; }));
+        return {
+            name: call.name,
+            code: "\nvoid " + call.name + "(" + params.join(", ") + ") {\n" + lines + "}\n\n",
+            call: call.outputs.map(function(output){ return output.type + " " + output.variable + ";\n      "; }).join("") +
+                call.name + "(" + args.join(", ") + ");\n"
+        };
     },
 
     declare: function(type, name, value) { return type + " " + name + " = " + value + ";\n"; },

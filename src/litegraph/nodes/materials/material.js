@@ -6,22 +6,23 @@ function LGraphMaterial()
     this.addShaderInput("UVs","vec2", {vec2:1});
     this.addShaderOutput("material","Material", {Material:1}); // everything that it has, for Output and MaterialMix
     this.properties = { material:"", images:{} };
-    this.options = { material:{hidden:1}, images:{hidden:1} };
+    this.options = { material:{is_graph:1}, images:{hidden:1} };
     this.parameters = [];
 }
 
 LGraphMaterial.title = "Material";
-LGraphMaterial.desc = "Another graph, with its globals as properties";
-LGraphMaterial.skip_list = true; // it is nothing without a graph, see ShaderGraph.addMaterial
+LGraphMaterial.desc = "Another graph, with its globals as properties. Choose which one in its properties";
 
 LGraphMaterial.prototype.uv_input = 0;
 
 // What the page does for the nodes:
 //   pickImage(kind, image)   asks for an image, "texture" or "cubemap", and writes its name and its texture_url
+//   chooseGraph(node)        asks for another graph, and calls graph.addMaterial and node.setMaterial
 //   update(node)             reads the material again, and calls graph.updateMaterial
 //   turnIntoNodes(node)
 LGraphMaterial.actions = {
     pickImage: function(kind, image){},
+    chooseGraph: null,
     update: null,
     turnIntoNodes: function(node){ node.graph.turnIntoNodes(node); }
 };
@@ -37,17 +38,35 @@ LGraphMaterial.prototype.onAdded = function()
     this.readMaterial(); // a clone
 };
 
+// Changes the graph. The links of the outputs that both have are kept, and the title if a person wrote it
 LGraphMaterial.prototype.setMaterial = function(name)
 {
+    var previous = this.properties.material;
+    if(name != previous){
+        this.removeParameters(this.parameters);
+        this.parameters = [];
+        this.properties.images = {};
+    }
     this.properties.material = name;
-    if(this.title == LGraphMaterial.title)
+    if(this.title == LGraphMaterial.title || this.title == previous)
         this.title = name;
     this.readMaterial();
+    if(name != previous)
+        this.size = this.computeSize();
+};
+
+LGraphMaterial.prototype.removeParameters = function(parameters)
+{
+    parameters.forEach(function(parameter){
+        delete this.properties[parameter.key];
+        delete this.options[parameter.key];
+    }, this);
 };
 
 // Takes the outputs and the properties of its material
 LGraphMaterial.prototype.readMaterial = function()
 {
+    this.options.material = {is_graph:1}; // it was hidden in the first version
     var material = this.graph && this.graph.getMaterial(this.properties.material);
     if(!material)
         return;
@@ -68,12 +87,9 @@ LGraphMaterial.prototype.readMaterial = function()
             Object.assign(output, {type: type, types: types});
     });
 
-    this.parameters.forEach(function(parameter){ // of the previous version
-        if(description.parameters.some(function(other){ return other.key == parameter.key; }))
-            return;
-        delete that.properties[parameter.key];
-        delete that.options[parameter.key];
-    });
+    this.removeParameters(this.parameters.filter(function(parameter){ // of the previous version
+        return !description.parameters.some(function(other){ return other.key == parameter.key; });
+    }));
     this.parameters = description.parameters;
     var images = this.properties.images = this.properties.images || {};
     this.parameters.forEach(function(parameter){
@@ -110,10 +126,18 @@ LGraphMaterial.prototype.getExtraMenuOptions = function()
 {
     var that = this;
     var actions = LGraphMaterial.actions;
+    var is_empty = !this.properties.material;
     return [
-        {content:"Update", disabled:!actions.update, callback:function(){ actions.update(that); }},
-        {content:"Turn into nodes", callback:function(){ actions.turnIntoNodes(that); }}
+        {content:"Choose graph", disabled:!actions.chooseGraph, callback:function(){ actions.chooseGraph(that); }},
+        {content:"Update", disabled:is_empty || !actions.update, callback:function(){ actions.update(that); }},
+        {content:"Turn into nodes", disabled:is_empty, callback:function(){ actions.turnIntoNodes(that); }}
     ];
+};
+
+LGraphMaterial.prototype.onDblClick = function()
+{
+    if(LGraphMaterial.actions.chooseGraph)
+        LGraphMaterial.actions.chooseGraph(this);
 };
 
 LiteGraph.registerShaderNodeType("materials/"+LGraphMaterial.title, LGraphMaterial);

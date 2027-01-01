@@ -37,6 +37,7 @@ ShaderConstructor.createShader = function (properties , albedo,normal,emission,s
 ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emission,specular,gloss,alpha,alphaclip, refraction, offset) {
 
     var t = EZShaderLib.target;
+    var functions = albedo.vertex.writeCalls(true).map(function(item){ return item.code; }).join("");
 
     // header
     var r = t.vertex_header+
@@ -72,6 +73,7 @@ ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emissio
     var h = albedo.vertex.getHeader();
     for(var id in h)
         r += h[id];
+    r += functions;
 
 
     // body
@@ -92,7 +94,7 @@ ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emissio
     // The vertex offset can read the position, so it needs a value before the offset is added. It is written again after that.
     // The includes are not enough to know it: some pieces ask for variables that they only read in the fragment shader.
     var offset_body = offset.vertex.getBody();
-    var offset_code = Object.keys(offset_body).map(function(id){ return offset_body[id].str; }).concat(offset.getOutputVar() || "").join("\n");
+    var offset_code = Object.keys(offset_body).map(function(id){ return offset_body[id].str; }).concat(offset.getOutputVar() || "", functions).join("\n");
     var offset_uses_reflection = /\breflected_vector\b/.test(offset_code);
     var offset_uses_view_dir = offset_uses_reflection || /\bview_dir\b/.test(offset_code);
     if (offset_uses_view_dir || /\bv_pos\b/.test(offset_code))
@@ -152,6 +154,8 @@ ShaderConstructor.createFragmentCode = function (properties, albedo,normal,emiss
 //    for (var line in gloss.fragment.includes) { includes[line] = 1; }
 //    for (var line in alpha.fragment.includes) { includes[line] = 1; }
 //    for (var line in offset.fragment.includes) { includes[line] = 1; }
+    var functions = albedo.fragment.writeCalls(false).map(function(item){ return item.code; }).join("");
+
     if(albedo.fragment !== EZShaderLib.EMPTY_CODE.fragment)
         albedo.fragment.addHeaderLine("uniform samplerCube u_cube_default_texture;\n");
 
@@ -200,6 +204,7 @@ ShaderConstructor.createFragmentCode = function (properties, albedo,normal,emiss
             "      return mat3( tangent * invmax, binormal * invmax, v_normal );\n" +
             "}\n\n";
     }
+    r += functions;
 
     r += "void main() {\n";
     r += "      vec3 normal = normalize(v_normal);\n";

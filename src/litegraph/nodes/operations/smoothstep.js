@@ -27,7 +27,7 @@ LGraphSmooth.prototype = Object.create(LGraph3ParamNode); // we inherit from Ent
 LGraphSmooth.prototype.constructor = LGraphSmooth;
 
 LGraphSmooth.title = "SmoothStep";
-LGraphSmooth.desc = "smoothstep of input";
+LGraphSmooth.desc = "From 0 to 1 between two limits, with soft ends";
 
 LGraphSmooth.prototype.infereTypes = function( output_slot, target_slot, node) {
     var out_types = node.getTypesFromOutputSlot(output_slot);

@@ -13,7 +13,7 @@ LGraphSubOp.prototype = Object.create(LGraphOperation);
 LGraphSubOp.prototype.constructor = LGraphSubOp;
 
 LGraphSubOp.title = "Sub";
-LGraphSubOp.desc = "Substraction of the inputs";
+LGraphSubOp.desc = "A minus B";
 
 
 

@@ -11,7 +11,7 @@ function LGraphVecToComps()
 }
 
 LGraphVecToComps.title = "VecToComps";
-LGraphVecToComps.desc = "Vector To Components";
+LGraphVecToComps.desc = "Divides a vector in its numbers";
 
 
 LGraphVecToComps.prototype.onExecute = function()

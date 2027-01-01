@@ -9,7 +9,7 @@ function LGraphReflect()
 }
 
 LGraphReflect.title = "Reflect";
-LGraphReflect.desc = "To reflect a vector3";
+LGraphReflect.desc = "Reflects a vector on a surface with a normal";
 
 
 LGraphReflect.prototype.onExecute = function()

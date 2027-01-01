@@ -18,7 +18,7 @@ LGraphExp.prototype = Object.create(LGraph1ParamNode); // we inherit from Entity
 LGraphExp.prototype.constructor = LGraphExp;
 
 LGraphExp.title = "Exp2";
-LGraphExp.desc = "Exp of input";
+LGraphExp.desc = "2 raised to the value";
 
 
 LiteGraph.extendClass(LGraphExp,LGraph1ParamNode);

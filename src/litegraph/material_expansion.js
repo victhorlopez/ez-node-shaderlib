@@ -8,7 +8,7 @@
  */
 (function(){
 
-var MATERIAL = "materials/Material", MIX = "materials/MaterialMix", OUTPUT = "core/Output", UVS = "coordinates/TextureCoords";
+var MATERIAL = "materials/Material", MIX = "materials/MaterialMix", OUTPUT = "core/Output", REROUTE = "tools/Reroute", UVS = "coordinates/TextureCoords";
 var MAX_NODES = 5000; // a small file can have materials inside of materials that are millions of nodes
 
 function has(object, name)
@@ -36,6 +36,61 @@ function readLinks(data)
     return result;
 }
 
+/**
+ * A copy of a saved graph without its Reroute nodes: what was connected to them is connected to their origin
+ * @method bypassReroutes
+ * @param {Object} data
+ * @param {Function} isBypassed gets where the value comes from, [id, slot], to keep some of them [optional]
+ */
+ShaderGraph.bypassReroutes = function(data, isBypassed)
+{
+    var reroutes = {}, origins = {};
+    data.nodes.forEach(function(info){ if(info.type == REROUTE) reroutes[info.id] = true; });
+    if(!Object.keys(reroutes).length)
+        return data;
+    var links = readLinks(data);
+    links.forEach(function(link){ if(reroutes[link.to[0]]) origins[link.to[0]] = link.from; });
+
+    // null if there is nothing connected at the start, or it is a loop
+    function getOrigin(from)
+    {
+        var visited = {};
+        while(from && reroutes[from[0]]){
+            if(visited[from[0]])
+                return null;
+            visited[from[0]] = true;
+            from = origins[from[0]];
+        }
+        return from || null;
+    }
+
+    data = LiteGraph.cloneObject(data);
+    data.nodes = data.nodes.filter(function(info){
+        return !reroutes[info.id] || isBypassed && !isBypassed(getOrigin([info.id, 0]));
+    });
+    var nodes = {};
+    data.nodes.forEach(function(info){
+        nodes[info.id] = info;
+        (info.inputs || []).forEach(function(input){ input.link = null; });
+        (info.outputs || []).forEach(function(output){ output.links = []; });
+    });
+    data.links = [];
+    links.forEach(function(link){
+        var from = nodes[link.from[0]] ? link.from : getOrigin(link.from);
+        if(!from || !nodes[from[0]] || !nodes[link.to[0]])
+            return;
+        var id = data.links.length + 1;
+        var output = (nodes[from[0]].outputs || [])[from[1]];
+        if(!output)
+            return;
+        output.links.push(id);
+        nodes[link.to[0]].inputs[link.to[1]].link = id;
+        data.links.push([id, from[0], from[1], link.to[0], link.to[1], output.type]);
+    });
+    data.last_link_id = data.links.length;
+    return data;
+};
+
 //*********************************************************************************
 // What can be seen of a material from outside
 //*********************************************************************************
@@ -61,7 +116,7 @@ ShaderGraph.describeMaterial = function(data)
 {
     if(descriptions.has(data))
         return descriptions.get(data);
-    var graph = ShaderGraph.createTemporary(LiteGraph.cloneObject(data));
+    var graph = ShaderGraph.createTemporary(LiteGraph.cloneObject(ShaderGraph.bypassReroutes(data)));
     var output = graph.findNodesByType(OUTPUT)[0];
     var description = {channels: output ? output.getChannels() : {}, parameters: getParameters(graph)};
     descriptions.set(data, description);
@@ -145,7 +200,10 @@ function Expansion(graph, target, only)
 
     // The names of some variables are an id and the position of an input, like float_120. With ids that are longer than the
     // ones of the graph, and with the same length, they are never the same.
-    var last = graph._nodes.reduce(function(last, node){ return Math.max(last, Number(node.id) || 0); }, 0);
+    // The reroutes do not count, so the names are the same without them.
+    var last = graph._nodes.reduce(function(last, node){
+        return node.type == REROUTE && only === undefined ? last : Math.max(last, Number(node.id) || 0);
+    }, 0);
     this.next_id = Math.pow(10, String(last).length + 1);
 }
 
@@ -282,6 +340,13 @@ Expansion.prototype.addGraph = function(data, inside)
 {
     var that = this;
     var ids = {}, infos = {}, incoming = {}, bundles = {};
+    var described = inside && ShaderGraph.describeMaterial(data);
+    if(inside || this.only === undefined)
+        data = ShaderGraph.bypassReroutes(data);
+    else // the other ones are still useful for the person
+        data = ShaderGraph.bypassReroutes(data, function(from){
+            return !!from && data.nodes.some(function(info){ return info.id == from[0] && from[1] == 0 && (info.type == MATERIAL || info.type == MIX); });
+        });
     var links = readLinks(data);
     links.forEach(function(link){ (incoming[link.to[0]] = incoming[link.to[0]] || {})[link.to[1]] = link; });
     data.nodes.forEach(function(info){ infos[info.id] = info; });
@@ -392,7 +457,7 @@ Expansion.prototype.addGraph = function(data, inside)
     });
 
     if(inside)
-        ShaderGraph.describeMaterial(data).parameters.forEach(function(parameter){
+        described.parameters.forEach(function(parameter){
             var found = added.filter(function(item){ return item.info.id == parameter.node; })[0];
             if(!found)
                 return;
@@ -430,7 +495,7 @@ Expansion.prototype.addGraph = function(data, inside)
 
     // channels
     var output = data.nodes.filter(function(info){ return info.type == OUTPUT; })[0];
-    var described = ShaderGraph.describeMaterial(data).channels;
+    described = described.channels;
     var channels = {};
     (output && output.inputs || []).forEach(function(input, slot){
         var link = getLink(output.id, slot);
@@ -533,7 +598,7 @@ ShaderGraph.createTemporary = function(data)
  */
 ShaderGraph.prototype.expandMaterials = function(target)
 {
-    if(!this._nodes.some(function(node){ return node.type == MATERIAL || node.type == MIX; }))
+    if(!this._nodes.some(function(node){ return node.type == MATERIAL || node.type == MIX || node.type == REROUTE; }))
         return null;
     var expansion = new Expansion(this, target);
     var graph = ShaderGraph.createTemporary(expansion.run());

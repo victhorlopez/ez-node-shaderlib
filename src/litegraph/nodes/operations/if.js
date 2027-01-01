@@ -14,7 +14,7 @@ function LGraphIf()
 }
 
 LGraphIf.title = "If";
-LGraphIf.desc = "if between A and B";
+LGraphIf.desc = "Chooses a value comparing A and B";
 
 
 LGraphIf.prototype.onExecute = function()

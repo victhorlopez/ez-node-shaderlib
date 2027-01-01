@@ -15,7 +15,7 @@ function LGraphPanner()
 }
 
 LGraphPanner.title = "Panner";
-LGraphPanner.desc = "Moves the input";
+LGraphPanner.desc = "Moves the texture coordinates with time";
 
 LGraphPanner.prototype.uv_input = 0;
 

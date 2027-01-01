@@ -7,7 +7,7 @@ function LGraphVertexPosWS()
 }
 
 LGraphVertexPosWS.title = "VertexPositionWS";
-LGraphVertexPosWS.desc = "Vertex position in WS";
+LGraphVertexPosWS.desc = "Position in the world";
 
 LGraphVertexPosWS.prototype.onExecute = function()
 {

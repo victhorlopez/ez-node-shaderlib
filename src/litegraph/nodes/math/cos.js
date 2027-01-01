@@ -17,7 +17,7 @@ LGraphCos.prototype = Object.create(LGraph1ParamNode); // we inherit from Entity
 LGraphCos.prototype.constructor = LGraphCos;
 
 LGraphCos.title = "Cos";
-LGraphCos.desc = "cosine of input";
+LGraphCos.desc = "Cosine, in radians";
 
 
 LiteGraph.extendClass(LGraphCos,LGraph1ParamNode);

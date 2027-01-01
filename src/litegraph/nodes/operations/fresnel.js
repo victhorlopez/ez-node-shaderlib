@@ -10,7 +10,7 @@ function LGraphFresnel()
 }
 
 LGraphFresnel.title = "Fresnel";
-LGraphFresnel.desc = "Fresnel the input";
+LGraphFresnel.desc = "How much the surface is seen from its side: 0 in front and 1 at the edges";
 
 
 LGraphFresnel.prototype.onExecute = function()

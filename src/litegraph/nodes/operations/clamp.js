@@ -27,7 +27,7 @@ LGraphClamp.prototype = Object.create(LGraph3ParamNode); // we inherit from Enti
 LGraphClamp.prototype.constructor = LGraphClamp;
 
 LGraphClamp.title = "Clamp";
-LGraphClamp.desc = "Clamp of input";
+LGraphClamp.desc = "Keeps the value between a minimum and a maximum";
 
 
 

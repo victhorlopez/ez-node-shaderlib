@@ -19,7 +19,7 @@ LGraphAbs.prototype = Object.create(LGraph1ParamNode);
 LGraphAbs.prototype.constructor = LGraphAbs;
 
 LGraphAbs.title = "Abs";
-LGraphAbs.desc = "Abs of input";
+LGraphAbs.desc = "The value without its sign";
 
 
 LiteGraph.extendClass(LGraphAbs,LGraph1ParamNode);

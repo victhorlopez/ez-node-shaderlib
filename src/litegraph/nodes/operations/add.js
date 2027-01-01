@@ -13,7 +13,7 @@ LGraphAddOp.prototype = Object.create(LGraphOperation);
 LGraphAddOp.prototype.constructor = LGraphAddOp;
 
 LGraphAddOp.title = "Add";
-LGraphAddOp.desc = "Add the inputs";
+LGraphAddOp.desc = "A plus B";
 
 
 

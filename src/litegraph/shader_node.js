@@ -209,6 +209,8 @@ ShaderNode.prototype.getTypesFromOutputSlot = function(output)
 ShaderNode.prototype.compareNodeTypes = function(origin_node, output, slot)
 {
     var input = this.inputs[slot];
+    if(origin_node.is_reroute && !origin_node.getOrigin()) // it has no value yet, and it will only take one that is accepted here
+        return true;
     if(output.type && output.type == input.type)
         return true;
     if(output.type == "Material" || input.type == "Material") // it is not a value

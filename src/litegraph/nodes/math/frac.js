@@ -16,7 +16,7 @@ LGraphFrac.prototype = Object.create(LGraph1ParamNode); // we inherit from Entit
 LGraphFrac.prototype.constructor = LGraphFrac;
 
 LGraphFrac.title = "Fract";
-LGraphFrac.desc = "fract of input";
+LGraphFrac.desc = "Only the decimals";
 
 
 LiteGraph.extendClass(LGraphFrac,LGraph1ParamNode);

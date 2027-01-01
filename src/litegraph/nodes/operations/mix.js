@@ -26,7 +26,7 @@ LGraphMix.prototype = Object.create(LGraph3ParamNode); // we inherit from Entity
 LGraphMix.prototype.constructor = LGraphMix;
 
 LGraphMix.title = "Mix";
-LGraphMix.desc = "mix of input";
+LGraphMix.desc = "Goes from A to B with alpha, from 0 to 1";
 
 LGraphMix.prototype.infereTypes = function( output_slot, target_slot, node) {
     var out_types = node.getTypesFromOutputSlot(output_slot);

@@ -14,7 +14,7 @@ function LGraphDot()
 
 
 LGraphDot.title = "Dot";
-LGraphDot.desc = "Dot product the inputs";
+LGraphDot.desc = "Dot product: how much two vectors look the same way";
 
 
 // glsl needs both to have the same type

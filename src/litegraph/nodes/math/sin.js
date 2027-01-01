@@ -18,7 +18,7 @@ LGraphSin.prototype = Object.create(LGraph1ParamNode); // we inherit from Entity
 LGraphSin.prototype.constructor = LGraphSin;
 
 LGraphSin.title = "Sin";
-LGraphSin.desc = "sine of input";
+LGraphSin.desc = "Sine, in radians";
 
 
 LiteGraph.extendClass(LGraphSin,LGraph1ParamNode);

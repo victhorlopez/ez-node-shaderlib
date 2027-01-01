@@ -34,7 +34,7 @@ function LGraphTexture()
 }
 
 LGraphTexture.title = "TextureSample";
-LGraphTexture.desc = "textureSample";
+LGraphTexture.desc = "Reads the color of an image";
 LGraphTexture.widgets_info = {"name": { widget:"texture"} };
 
 LGraphTexture.image_preview_size = 256;

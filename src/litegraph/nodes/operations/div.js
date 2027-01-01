@@ -10,7 +10,7 @@ function LGraphDivOp()
 
 
 LGraphDivOp.title = "Div";
-LGraphDivOp.desc = "div the inputs";
+LGraphDivOp.desc = "A divided by B";
 
 
 //LGraphMulDiv.prototype = Object.create(LGraphOperation); // we inherit from Entity

@@ -18,7 +18,7 @@ LGraphNormnalize.prototype = Object.create(LGraph1ParamNode); // we inherit from
 LGraphNormnalize.prototype.constructor = LGraphNormnalize;
 
 LGraphNormnalize.title = "Normalize";
-LGraphNormnalize.desc = "normalize of input";
+LGraphNormnalize.desc = "The same direction with length 1";
 
 
 LiteGraph.extendClass(LGraphNormnalize,LGraph1ParamNode);

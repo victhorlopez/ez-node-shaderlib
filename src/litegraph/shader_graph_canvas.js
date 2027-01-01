@@ -211,6 +211,92 @@ ShaderGraphCanvas.onMenuNodeTitle = function(value, options, e, menu, node)
     LGraphCanvas.active_canvas.prompt("Title", node.title, function(title){ node.setTitle(title); }, e);
 };
 
+// The menu of the point in the middle of a link, with one more option than upstream
+ShaderGraphCanvas.prototype.showLinkMenu = function(link, e)
+{
+    var that = this;
+    var pos = [e.canvasX, e.canvasY];
+    var original = LiteGraph.ContextMenu;
+    LiteGraph.ContextMenu = function(values, options){
+        var callback = options.callback;
+        options.callback = function(value){
+            if(value == "Add Reroute")
+                that.addReroute(link, pos);
+            else
+                return callback.apply(this, arguments);
+        };
+        return new original(["Add Reroute"].concat(values), options);
+    };
+    try {
+        return LGraphCanvas.prototype.showLinkMenu.call(this, link, e);
+    } finally {
+        LiteGraph.ContextMenu = original;
+    }
+};
+
+/**
+ * Puts a Reroute node in the middle of a link
+ * @method addReroute
+ * @param {LLink} link
+ * @param {Array} pos the center of the new node
+ */
+ShaderGraphCanvas.prototype.addReroute = function(link, pos)
+{
+    var graph = this.graph;
+    var origin = graph.getNodeById(link.origin_id), target = graph.getNodeById(link.target_id);
+    if(!origin || !target || target.inputs[link.target_slot].link != link.id) // older files have links that were removed
+        return null;
+    var origin_slot = link.origin_slot, target_slot = link.target_slot;
+    graph.beforeChange();
+    var node = LiteGraph.createNode("tools/Reroute");
+    node.pos = [Math.round(pos[0] - node.size[0] / 2), Math.round(pos[1] - node.size[1] / 2)];
+    graph.removing = true; // the shader is not written until both links are there
+    try {
+        graph.add(node);
+        origin.connect(origin_slot, node, 0);
+        node.updateTypes();
+        node.connect(0, target, target_slot);
+    } finally {
+        graph.removing = false;
+    }
+    graph.updateExecutionOrder();
+    graph.afterChange();
+    return node;
+};
+
+//*********************************************************************************
+// What is seen
+//*********************************************************************************
+
+// Moves and scales the view to see an area of the graph, [x, y, width, height], with a margin. It is never bigger than max_scale
+ShaderGraphCanvas.prototype.showArea = function(area, max_scale)
+{
+    var width = this.canvas.clientWidth, height = this.canvas.clientHeight;
+    if(!area || !width || !height)
+        return;
+    var margin = 40;
+    var scale = Math.min((width - 2 * margin) / area[2], (height - 2 * margin) / area[3], max_scale || 1);
+    this.ds.scale = Math.max(scale, this.ds.min_scale);
+    this.ds.offset[0] = width / 2 / this.ds.scale - area[0] - area[2] / 2;
+    this.ds.offset[1] = height / 2 / this.ds.scale - area[1] - area[3] / 2;
+    this.setDirty(true, true);
+};
+
+// The selected nodes, or everything without them
+ShaderGraphCanvas.prototype.zoomToFit = function()
+{
+    var that = this;
+    var selected = Object.keys(this.selected_nodes || {}).map(function(id){ return that.selected_nodes[id]; });
+    this.showArea(this.graph.getArea(selected.length ? selected : null));
+};
+
+// Goes to a node, without changing the scale if it can be read
+ShaderGraphCanvas.prototype.centerOnNode = function(node)
+{
+    var scale = Math.min(Math.max(this.ds.scale, 0.7), 1.5);
+    this.showArea(this.graph.getArea([node]), scale);
+};
+
 // The properties are edited in the panel of the page, that also updates the shader
 ShaderGraphCanvas.prototype.onShowNodePanel = function(node)
 {

@@ -25,7 +25,7 @@ function LGraphCubemap()
 }
 
 LGraphCubemap.title = "TextureSampleCube";
-LGraphCubemap.desc = "textureSampleCube";
+LGraphCubemap.desc = "Reads the color of a cubemap in a direction";
 
 LGraphCubemap.prototype.is_cube = true;
 LGraphCubemap.prototype.onDropFile = LGraphTexture.prototype.onDropFile;

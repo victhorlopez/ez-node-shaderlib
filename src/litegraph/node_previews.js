@@ -11,7 +11,7 @@ var WITHOUT_PREVIEW = {};
 ["core/Output", "constants/Color", "constants/Number", "constants/FrameTime", "constants/Time", "constants/InstanceID",
     "constants/ConstVec2", "constants/ConstVec3", "constants/ConstVec4", "coordinates/InstanceGrid",
     "coordinates/Depth", "texture/TextureSample", "texture/TextureSampleCube", "materials/Material", "materials/MaterialMix",
-    "materials/Convert", "materials/MeshNormal"].forEach(function(type){ WITHOUT_PREVIEW[type] = true; });
+    "materials/Convert", "materials/MeshNormal", "tools/Reroute"].forEach(function(type){ WITHOUT_PREVIEW[type] = true; });
 
 var SPACE = 130; // that the image adds to the height of the node
 var MARGIN = 6;

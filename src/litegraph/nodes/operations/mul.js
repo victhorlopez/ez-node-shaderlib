@@ -10,7 +10,7 @@ function LGraphMulOp()
 
 
 LGraphMulOp.title = "Mul";
-LGraphMulOp.desc = "Mul the inputs";
+LGraphMulOp.desc = "A multiplied by B";
 
 
 //LGraphMulOp.prototype = Object.create(LGraphOperation); // we inherit from Entity

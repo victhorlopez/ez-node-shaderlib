@@ -12,7 +12,7 @@ function LGraphPow()
 
 
 LGraphPow.title = "Pow";
-LGraphPow.desc = "Power of the input";
+LGraphPow.desc = "A raised to the power of B";
 
 
 LGraphPow.prototype.onDrawBackground = function(ctx)

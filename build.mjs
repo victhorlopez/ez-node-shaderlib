@@ -63,6 +63,7 @@ const bundles = [
             'src/litegraph/shader_node.js',
             'src/litegraph/shader_graph.js',
             'src/litegraph/material_expansion.js',
+            'src/litegraph/graph_layout.js',
             'src/litegraph/shader_graph_canvas.js',
             'src/litegraph/node_previews.js',
             'src/litegraph/nodes/1param_node.js',
@@ -121,6 +122,7 @@ const bundles = [
             'src/litegraph/nodes/materials/call.js',
             'src/litegraph/nodes/materials/material.js',
             'src/litegraph/nodes/materials/material_mix.js',
+            'src/litegraph/nodes/tools/reroute.js',
         ],
     },
 ];

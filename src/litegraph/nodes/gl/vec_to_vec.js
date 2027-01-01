@@ -13,7 +13,7 @@ function LGraphVecToVec()
 }
 
 LGraphVecToVec.title = "VecToVec";
-LGraphVecToVec.desc = "VectorX To VectorY";
+LGraphVecToVec.desc = "Changes the size of a vector";
 
 
 LGraphVecToVec.prototype.onExecute = function()

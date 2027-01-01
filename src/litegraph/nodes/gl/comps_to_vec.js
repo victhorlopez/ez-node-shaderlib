@@ -14,7 +14,7 @@ function LGraphCompsToVec()
 }
 
 LGraphCompsToVec.title = "CompsToVec";
-LGraphCompsToVec.desc = "Components To Vector";
+LGraphCompsToVec.desc = "Joins numbers in a vector";
 
 
 LGraphCompsToVec.prototype.onExecute = function()

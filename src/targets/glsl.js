@@ -20,7 +20,8 @@
  *                                  height in the next pixels, or null. There are no derivatives in the vertex shader, so it is
  *                                  zero there
  *   declaration                    regular expression that finds the name of the variables that are declared
- *   sceneDepth(name, is_vertex)    declares the distance to what is behind the surface, 1000 if the scene can't be read
+ *   sceneDepth(name, mode, is_vertex)    declares the depth of what is behind the surface: the distance from the "surface", from the
+ *                                  "camera", or from the camera but "linear", from 0 to 1. If the scene can't be read it is far
  *   helper(name)                   code of a function that the ones above call, or nothing if the target adds it by itself
  *   getInputDefault(name, material)   value of an input of Output that is not connected, when a material that has it is mixed
  *                                  with one that does not. The same number for the three channels of a color
@@ -30,6 +31,7 @@
  *   label                          name shown to people
  *   has_branches                   if `branch` writes the codes. If not, they have to be written before
  *   cubes_in_vertex                if cubemaps can be read in the vertex shader
+ *   reads_scene                    if sceneDepth can read the scene
  *
  * This file has the ones that are the same in every dialect of GLSL. See webgl.js for what a dialect has to add.
  */
@@ -115,7 +117,7 @@ EZShaderLib.glsl = {
     },
 
     // the shader does not have the depth of the scene
-    sceneDepth: function(name) { return this.declare("float", name, "1000.0"); },
+    sceneDepth: function(name, mode) { return this.declare("float", name, mode == "linear" ? "1.0" : "1000.0"); },
 
     helper: function(name) { return EZShaderLib.glsl_helpers[name]; },
 

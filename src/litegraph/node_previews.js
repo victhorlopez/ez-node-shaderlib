@@ -6,10 +6,10 @@
  */
 (function(){
 
-// They have the same value everywhere, show it already, or it depends on the rest of the scene
+// They have the same value everywhere, or show it already
 var WITHOUT_PREVIEW = {};
 ["core/Output", "constants/Color", "constants/Number", "constants/FrameTime", "constants/Time", "constants/InstanceID",
-    "constants/ConstVec2", "constants/ConstVec3", "constants/ConstVec4", "coordinates/InstanceGrid", "coordinates/SceneDepth",
+    "constants/ConstVec2", "constants/ConstVec3", "constants/ConstVec4", "coordinates/InstanceGrid",
     "coordinates/Depth", "texture/TextureSample", "texture/TextureSampleCube", "materials/Material", "materials/MaterialMix",
     "materials/Convert", "materials/MeshNormal"].forEach(function(type){ WITHOUT_PREVIEW[type] = true; });
 
@@ -18,6 +18,8 @@ var MARGIN = 6;
 var ICON = 12;
 
 var NEEDS_MESH = /\b(v_pos|v_local_pos|v_local_normal|view_dir|half_dir|normal|pixel_normal_ws|reflected_vector|TBN|depth)\b/;
+var NEEDS_SURFACE = /\bsceneDistance\b/;
+var NEEDS_SCENE = /\b(sceneDistance|sceneCameraDistance|sceneLinearDepth)\b/;
 var NEEDS_TIME = /\b(u_time|u_frame_time)\b/;
 
 //*********************************************************************************
@@ -27,6 +29,8 @@ var NEEDS_TIME = /\b(u_time|u_frame_time)\b/;
 // if the node can have a preview
 ShaderNode.prototype.hasPreview = function()
 {
+    if(this.type == "coordinates/SceneDepth") // without the scene it is only a number
+        return !!this.graph && !!this.graph.shader_target && !!this.graph.shader_target.reads_scene;
     return !WITHOUT_PREVIEW[this.type];
 };
 
@@ -171,7 +175,11 @@ function generatePreview(graph, node, colors)
     var shader = EZShaderLib.target.createPreview(code);
     shader.globals = graph.globals;
     shader.instances = 1;
-    shader.shape = NEEDS_MESH.test(text) ? "sphere" : "plane";
+    var needs_mesh = NEEDS_MESH.test(text);
+    if(NEEDS_SCENE.test(text))
+        shader.shape = needs_mesh || NEEDS_SURFACE.test(text) ? "scene" : "screen";
+    else
+        shader.shape = needs_mesh ? "sphere" : "plane";
     shader.is_animated = NEEDS_TIME.test(text);
 
     // an image is a color or data as in the material, or if it is not there, as what this node gives
@@ -193,8 +201,9 @@ function generatePreview(graph, node, colors)
  * Call it after the one of the material: it uses what that says about the images.
  * @method generatePreviews
  * @param {Object} target one of EZShaderLib.targets
- * @return {Object} by id of the node, the same as generateShader, with `shape`, "plane" or "sphere", and `is_animated`. The nodes
- *                  that do not have a value are not there
+ * @return {Object} by id of the node, the same as generateShader, with `shape` and `is_animated`. The nodes that do not have a value
+ *                  are not there. The shape is "plane" or "sphere", and for what reads the depth of the scene, "scene", the mesh of
+ *                  the material in its place, or "screen", everything that the camera sees
  */
 ShaderGraph.prototype.generatePreviews = function(target)
 {
@@ -211,10 +220,7 @@ ShaderGraph.prototype.generatePreviews = function(target)
         return shaders;
     }
     graph.updateVarNames();
-    // there is no scene behind the image, so the depth is the one of the vertex shader, that can't read it either
-    var preview_target = Object.create(target);
-    preview_target.sceneDepth = function(name){ return target.sceneDepth(name, true); };
-    EZShaderLib.withTarget(preview_target, function(){
+    EZShaderLib.withTarget(target, function(){
         nodes.forEach(function(node){
             var copy = graph.getNodeById(node.id);
             try {

@@ -43,7 +43,8 @@ var PROPERTIES = {
 var FUNCTIONS = ["float", "vec2", "vec3", "vec4", "texture", "cubeTexture", "add", "sub", "mul", "div", "length", "exp", "exp2",
     "sin", "normalize", "cos", "tan", "asin", "acos", "atan", "abs", "sign", "floor", "ceil", "fract", "distance", "dot", "cross",
     "reflect", "mod", "min", "max", "step", "pow", "refract", "mix", "smoothstep", "clamp", "negate", "select", "greaterThan", "lessThan",
-    "dFdx", "dFdy", "fwidth", "fractalNoise", "voronoi", "voronoi3", "sceneDistance"];
+    "dFdx", "dFdy", "fwidth", "fractalNoise", "voronoi", "voronoi3", "sceneDistance",
+    "sceneCameraDistance", "sceneLinearDepth"];
 
 // Values of the materials of three.js for the inputs that are not connected, the others are 1
 var DEFAULTS = {"emission": 0, "vertex offset": 0, "metalness": 0, "refraction": 1.5, "clearcoat": 0, "clearcoat roughness": 0, "sheen": 0,
@@ -55,6 +56,14 @@ var HELPERS = {
     sceneDistance: [
         "// from the surface to what is behind it, in the direction of the camera",
         "const sceneDistance = () => distance(getViewPosition(screenUV, viewportDepthTexture(screenUV).x, cameraProjectionMatrixInverse), positionView);"
+    ],
+    sceneCameraDistance: [
+        "// from the camera to what is behind the surface, straight ahead",
+        "const sceneCameraDistance = () => negate(getViewPosition(screenUV, viewportDepthTexture(screenUV).x, cameraProjectionMatrixInverse).z);"
+    ],
+    sceneLinearDepth: [
+        "// the same, from 0 to 1",
+        "const sceneLinearDepth = () => div(sub(negate(getViewPosition(screenUV, viewportDepthTexture(screenUV).x, cameraProjectionMatrixInverse).z), cameraNear), sub(cameraFar, cameraNear));"
     ],
     fractalNoise: [
         "const noiseGradient = Fn(([position]) => {",
@@ -267,6 +276,7 @@ EZShaderLib.targets["three-nodes"] = {
     label: "three.js",
     has_branches: false,
     cubes_in_vertex: true,
+    reads_scene: true,
     declaration: /\bconst\s+([A-Za-z_]\w*)\s*=/g,
     materials: MATERIALS,
     default_material: "phong", // the most similar to the lighting of the other targets, for the graphs that do not say it
@@ -347,9 +357,11 @@ EZShaderLib.targets["three-nodes"] = {
             this.declare("vec3", slope, "mul(sign(" + det + "),add(mul(" + dx + "," + x + "),mul(" + dy + "," + y + ")))") +
             this.declare("vec3", name, "normalize(sub(mul(abs(" + det + "),normal),mul(" + slope + "," + strength + ")))");
     },
-    sceneDepth: function(name, is_vertex)
+    sceneDepth: function(name, mode, is_vertex)
     {
-        return this.declare("float", name, is_vertex ? "1000.0" : "sceneDistance()");
+        if(is_vertex)
+            return this.declare("float", name, mode == "linear" ? "1.0" : "1000.0");
+        return this.declare("float", name, {camera: "sceneCameraDistance()", linear: "sceneLinearDepth()"}[mode] || "sceneDistance()");
     },
     helper: function() { return ""; }, // createShader adds the ones of HELPERS
     reflectedVector: function() { return this.declare("vec3", "reflected_vector", "reflect(view_dir,normal)"); },
@@ -473,7 +485,7 @@ EZShaderLib.targets["three-nodes"] = {
             code.push("material.uniforms = { " + uniforms.map(function(uniform){ return uniform[0]; }).join(", ") + " };");
 
         var used = getWords(code.join("\n"));
-        if(used.sceneDistance && !vars.refraction && !vars.transmission)
+        if((used.sceneDistance || used.sceneCameraDistance || used.sceneLinearDepth) && !vars.refraction && !vars.transmission)
             code.push("material.backdropNode = vec3(0.0); // only to draw it after what is behind",
                 "material.backdropAlphaNode = float(0.0);");
         Object.keys(HELPERS).reverse().forEach(function(name){

@@ -69,6 +69,8 @@ EZShaderLib.CodeLib["abs"] = new P1ParamFunc (undefined, "abs");
 EZShaderLib.CodeLib["sign"] = new P1ParamFunc (undefined, "sign");
 EZShaderLib.CodeLib["floor"] = new P1ParamFunc (undefined, "floor");
 EZShaderLib.CodeLib["ceil"] = new P1ParamFunc (undefined, "ceil");
+EZShaderLib.CodeLib["sqrt"] = new P1ParamFunc (undefined, "sqrt");
+EZShaderLib.CodeLib["log"] = new P1ParamFunc (undefined, "log");
 EZShaderLib.CodeLib["fract"] = new P1ParamFunc (undefined, "fract");
 EZShaderLib.CodeLib["fwidth"] = new P1ParamFunc (undefined, "fwidth");
 // there are no derivatives in the vertex shader, so it is zero there

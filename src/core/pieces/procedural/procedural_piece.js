@@ -50,7 +50,7 @@ function getNextPixel(piece, derivative, is_function)
 {
     var target = EZShaderLib.target;
     var suffix = derivative == "dFdx" ? "_nx" : "_ny";
-    var positions = {v_coord:"vec2", v_pos:"vec3", v_local_pos:"vec3"};
+    var positions = {v_coord:"vec2", v_pos:"vec3", v_local_pos:"vec3", screen_pos:"vec2"};
     if(!is_function)
         positions[CodePiece.UVS] = "vec2";
     var renamed = Object.create(null);

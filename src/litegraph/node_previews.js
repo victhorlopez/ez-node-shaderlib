@@ -10,7 +10,7 @@
 var WITHOUT_PREVIEW = {};
 ["core/Output", "constants/Color", "constants/Number", "constants/FrameTime", "constants/Time", "constants/InstanceID",
     "constants/ConstVec2", "constants/ConstVec3", "constants/ConstVec4", "coordinates/InstanceGrid",
-    "coordinates/Depth", "texture/TextureSample", "texture/TextureSampleCube", "materials/Material", "materials/MaterialMix",
+    "coordinates/Depth", "coordinates/FrontFacing", "texture/TextureSample", "texture/TextureSampleCube", "materials/Material", "materials/MaterialMix",
     "materials/Convert", "materials/MeshNormal", "tools/Reroute"].forEach(function(type){ WITHOUT_PREVIEW[type] = true; });
 
 var SPACE = 130; // that the image adds to the height of the node
@@ -143,7 +143,7 @@ function getPreviewSlot(node)
     for(var i = 0; i < outputs.length; ++i)
         if(outputs[i].links && outputs[i].links.length)
             return i;
-    return 0;
+    return outputs.length && outputs[0].type == "Texture" ? 1 : 0; // the image itself is not a value
 }
 
 // with the code of the functions of the materials

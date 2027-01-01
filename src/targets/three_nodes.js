@@ -44,7 +44,7 @@ var FUNCTIONS = ["float", "vec2", "vec3", "vec4", "texture", "cubeTexture", "add
     "sin", "normalize", "cos", "tan", "asin", "acos", "atan", "abs", "sign", "floor", "ceil", "fract", "distance", "dot", "cross",
     "reflect", "mod", "min", "max", "step", "pow", "refract", "mix", "smoothstep", "clamp", "negate", "select", "greaterThan", "lessThan",
     "dFdx", "dFdy", "fwidth", "fractalNoise", "voronoi", "voronoi3", "sceneDistance",
-    "sceneCameraDistance", "sceneLinearDepth"];
+    "sceneCameraDistance", "sceneLinearDepth", "sqrt", "log", "frontFacing", "negateOnBackSide", "transformDirection", "modelWorldMatrix"];
 
 // Values of the materials of three.js for the inputs that are not connected, the others are 1
 var DEFAULTS = {"emission": 0, "vertex offset": 0, "metalness": 0, "refraction": 1.5, "clearcoat": 0, "clearcoat roughness": 0, "sheen": 0,
@@ -167,6 +167,8 @@ var FRAGMENT_VARIABLES = [
     ["v_local_normal", [], ["const v_local_normal = normalLocal;"]],
     ["view_dir", ["v_pos"], ["const view_dir = normalize(sub(v_pos, cameraPosition));"]],
     ["depth", [], ["const depth = div(mul(cameraFar, sub(negate(positionView.z), cameraNear)), sub(cameraFar, cameraNear));"]],
+    ["screen_pos", [], ["const screen_point = getScreenPosition(positionView, cameraProjectionMatrix); // from the top",
+        "const screen_pos = vec2(screen_point.x, sub(1.0, screen_point.y));"]],
     ["normal", [], ["let normal = negateOnBackSide(normalWorldGeometry);"]],
     ["TBN", ["normal", "v_pos", "v_coord"], [
         "// from tangent to world space, http://www.thetenthplanet.de/archives/1180",
@@ -190,14 +192,16 @@ var VERTEX_VARIABLES = [
     ["v_local_normal", [], ["const v_local_normal = normalLocal;"]],
     ["view_dir", ["v_pos"], ["const view_dir = normalize(sub(v_pos, cameraPosition));"]],
     ["depth", ["v_pos"], ["const depth = v_pos.z;"]],
+    ["screen_pos", ["v_pos"], ["const screen_point = getScreenPosition(mul(cameraViewMatrix, vec4(v_pos, 1.0)).xyz, cameraProjectionMatrix);",
+        "const screen_pos = vec2(screen_point.x, sub(1.0, screen_point.y));"]],
     ["normal", [], ["const normal = transformDirection(normalLocal, modelWorldMatrix);"]],
     ["pixel_normal_ws", ["normal"], ["const pixel_normal_ws = normal;"]],
     ["reflected_vector", ["normal", "view_dir"], ["const reflected_vector = reflect(view_dir, normal);"]]
 ];
 
 var IMPORTS = FUNCTIONS.concat("mat3", "uniform", "uv", "time", "deltaTime", "positionWorld", "positionView", "positionLocal", "instanceIndex",
-    "normalLocal", "normalWorldGeometry", "negateOnBackSide", "cameraPosition", "cameraNear", "cameraFar", "cameraViewMatrix",
-    "cameraProjectionMatrix", "getScreenPosition", "viewportOpaqueMipTexture", "modelWorldMatrix", "transformDirection", "inverseSqrt", "greaterThanEqual", "Fn", "If", "Loop",
+    "normalLocal", "normalWorldGeometry", "cameraPosition", "cameraNear", "cameraFar", "cameraViewMatrix",
+    "cameraProjectionMatrix", "getScreenPosition", "viewportOpaqueMipTexture", "inverseSqrt", "greaterThanEqual", "Fn", "If", "Loop",
     "getViewPosition", "screenUV", "viewportDepthTexture", "cameraProjectionMatrixInverse")
     .filter(function(name){ return !HELPERS[name]; });
 
@@ -400,6 +404,13 @@ EZShaderLib.targets["three-nodes"] = {
             return this.declare("float", name, mode == "linear" ? "1.0" : "1000.0");
         return this.declare("float", name, {camera: "sceneCameraDistance()", linear: "sceneLinearDepth()"}[mode] || "sceneDistance()");
     },
+    frontFacing: function(name, is_vertex) { return this.declare("float", name, is_vertex ? "1.0" : "select(frontFacing,1.0,0.0)"); },
+    worldNormal: function(normal, is_vertex)
+    {
+        var world = "transformDirection(" + normal + ",modelWorldMatrix)";
+        return is_vertex ? world : "negateOnBackSide(" + world + ")";
+    },
+    worldNormalHeader: function() { return ""; },
     helper: function() { return ""; }, // createShader adds the ones of HELPERS
     reflectedVector: function() { return this.declare("vec3", "reflected_vector", "reflect(view_dir,normal)"); },
     sample2D: function(id, uv) { return "texture(" + id + ", " + uv + ")"; },

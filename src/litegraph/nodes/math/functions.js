@@ -54,6 +54,11 @@ function add2ParamNode(title, code_name, desc, labels, B, gives_float)
 }
 
 add1ParamNode("Floor", "floor", "Without its decimals, rounded down");
+add1ParamNode("Ceil", "ceil", "Without its decimals, rounded up");
+add1ParamNode("Sign", "sign", "-1 if it is negative, 1 if it is positive, and 0 if it is 0");
+add1ParamNode("Sqrt", "sqrt", "Square root. Negative numbers do not have one");
+add1ParamNode("Log", "log", "Natural logarithm: the exponent of 2.718 that gives the value. Only for numbers over 0");
+add1ParamNode("Tan", "tan", "Tangent of an angle in radians");
 add1ParamNode("FWidth", "fwidth", "How much it changes from one pixel to the next one. To make lines of the same width at any distance");
 add1ParamNode("Length", "length", "Length of a vector", true);
 add2ParamNode("Distance", "distance", "Distance between two points", ["A", "B"], 0, true);

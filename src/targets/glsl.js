@@ -1,7 +1,7 @@
 // The variables of main that the function of a material may need, the rest are global
 var glsl_locals = {
-    fragment: {normal:"vec3", view_dir:"vec3", light_dir:"vec3", half_dir:"vec3", depth:"float", TBN:"mat3"},
-    vertex: {view_dir:"vec3", pixel_normal_ws:"vec3", reflected_vector:"vec3", depth:"float"}
+    fragment: {normal:"vec3", view_dir:"vec3", light_dir:"vec3", half_dir:"vec3", depth:"float", TBN:"mat3", screen_pos:"vec2"},
+    vertex: {view_dir:"vec3", pixel_normal_ws:"vec3", reflected_vector:"vec3", depth:"float", screen_pos:"vec2"}
 };
 
 /**
@@ -28,6 +28,9 @@ var glsl_locals = {
  *   declaration                    regular expression that finds the name of the variables that are declared
  *   sceneDepth(name, mode, is_vertex)    declares the depth of what is behind the surface: the distance from the "surface", from the
  *                                  "camera", or from the camera but "linear", from 0 to 1. If the scene can't be read it is far
+ *   frontFacing(name, is_vertex)   declares a float, 1 in the front of the surface and 0 in the back
+ *   worldNormal(normal, is_vertex) a normal in the space of the object, in world space
+ *   worldNormalHeader()            what worldNormal has to declare before main in the fragment shader, or nothing
  *   helper(name)                   code of a function that the ones above call, or nothing if the target adds it by itself
  *   materialFunction(call)         the function of a material that is inside another graph, see material_call.js. Returns {name, code, call}:
  *                                  the function and the line that calls it
@@ -148,6 +151,10 @@ EZShaderLib.glsl = {
 
     // the shader does not have the depth of the scene
     sceneDepth: function(name, mode) { return this.declare("float", name, mode == "linear" ? "1.0" : "1000.0"); },
+
+    frontFacing: function(name, is_vertex) { return this.declare("float", name, is_vertex ? "1.0" : "gl_FrontFacing ? 1.0 : 0.0"); },
+    worldNormal: function(normal) { return "normalize((" + this.model + " * vec4(" + normal + ", 0.0)).xyz)"; },
+    worldNormalHeader: function() { return "uniform mat4 " + this.model + ";\n"; }, // the vertex shader always has it
 
     helper: function(name) { return EZShaderLib.glsl_helpers[name]; },
 

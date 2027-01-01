@@ -4,7 +4,7 @@ declare(PFormula);
 /**
  * Pieces of the nodes that are a small calculation, made with the operations of the target: so they work in all of them.
  * `write` gets a writer, the arguments of the node, and true in the vertex shader. It returns [type, value] of the result.
- * The values of writer.op and writer.call are variables, they can be used in other operations.
+ * The values of writer.op, writer.call and writer.set are variables, they can be used in other operations.
  */
 function PFormula(id, write)
 {
@@ -20,6 +20,7 @@ function PFormula(id, write)
         };
         var result = write.apply(null, [{
             target: target,
+            set: add,
             op: function(type, op, a, b){ return add(type, target.operation(op, a, b)); },
             call: function(type, func, params){ return add(type, target.call(func, params, type)); }
         }].concat(args.slice(1)));

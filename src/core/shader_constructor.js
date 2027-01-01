@@ -68,6 +68,9 @@ ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emissio
     var has_instance = albedo.vertex.isLineIncluded("v_instance");
     if (has_instance)
         r += t.vertex_varying+" float v_instance;\n";
+    var has_screen_pos = albedo.vertex.isLineIncluded("screen_pos");
+    if (has_screen_pos)
+        r += t.vertex_varying+" vec4 v_clip_pos;\n";
     if (albedo.vertex.isLineIncluded("u_time"))
         r += "uniform float u_time;\n";
     if (albedo.vertex.isLineIncluded("u_frame_time"))
@@ -117,6 +120,11 @@ ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emissio
     if (offset_uses_reflection)
         r += "      vec3 reflected_vector = reflect(view_dir, pixel_normal_ws);\n";
 
+    if (/\bscreen_pos\b/.test(offset_code)){
+        r += "      vec4 clip_pos = "+t.mvp+" * vec4(pos,1.0);\n";
+        r += "      vec2 screen_pos = clip_pos.xy / clip_pos.w * 0.5 + 0.5;\n";
+    }
+
     var body_hash = albedo.vertex.getBody();
     var sorted_map = sortMapByValue(body_hash);
     for(var i in sorted_map){
@@ -135,6 +143,7 @@ ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emissio
     //if (includes["v_pos"])
     r += "      v_pos = ("+t.model+" * vec4(pos,1.0)).xyz;\n";
     r += "      gl_Position = "+t.mvp+" * vec4(pos,1.0);\n"+
+        (has_screen_pos ? "      v_clip_pos = gl_Position;\n" : "")+
         "}\n";
 
     return r;
@@ -184,6 +193,8 @@ ShaderConstructor.createFragmentCode = function (properties, albedo,normal,emiss
         r += t.fragment_varying+" vec3 v_local_normal;\n";
     if (albedo.fragment.isLineIncluded("v_instance"))
         r += t.fragment_varying+" float v_instance;\n";
+    if (albedo.fragment.isLineIncluded("screen_pos"))
+        r += t.fragment_varying+" vec4 v_clip_pos;\n";
     if (albedo.fragment.isLineIncluded("u_time"))
         r += "uniform float u_time;\n";
     if (albedo.fragment.isLineIncluded("u_frame_time"))
@@ -220,6 +231,8 @@ ShaderConstructor.createFragmentCode = function (properties, albedo,normal,emiss
 
     if (albedo.fragment.isLineIncluded("depth"))
         r += "      float depth = gl_FragCoord.z / gl_FragCoord.w;\n";
+    if (albedo.fragment.isLineIncluded("screen_pos"))
+        r += "      vec2 screen_pos = v_clip_pos.xy / v_clip_pos.w * 0.5 + 0.5;\n";
 
 
     //if (albedo.fragment.isLineIncluded("view_dir"))

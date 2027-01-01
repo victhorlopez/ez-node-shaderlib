@@ -168,7 +168,7 @@ addHelp("texture/TextureSample", {use: "An image. The ones with names that end i
 addHelp("texture/TextureSampleCube", {use: "The environment as an image, for reflections that are made by hand. Standard and Physical already reflect it with a low roughness, so they do not need this",
     inputs: [["vec3", "direction in which it is read, like the one of Reflect. The reflection of the camera without a link"]],
     outputs: [["Cubemap", "not used, take Color"], ["Color", "a vec4"]],
-    properties: {name: "one of the cubemaps of the editor, or `cube_default` for the environment of the scene", color_space: COLOR_SPACE, is_global: IS_GLOBAL, global_name: GLOBAL_NAME}});
+    properties: {name: "one of the cubemaps of the editor, or `cube_default` for the environment of the scene", color_space: COLOR_SPACE, sharp: "always the full image, without its smaller copies. Use it if there are broken lines where the direction jumps, like between the sides of a Gem", is_global: IS_GLOBAL, global_name: GLOBAL_NAME}});
 
 //*********************************************************************************
 // Patterns

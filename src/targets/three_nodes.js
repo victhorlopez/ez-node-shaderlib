@@ -887,7 +887,7 @@ EZShaderLib.targets["three-nodes"] = {
     helper: function() { return ""; }, // createShader adds the ones of HELPERS
     reflectedVector: function() { return this.declare("vec3", "reflected_vector", "reflect(view_dir,normal)"); },
     sample2D: function(id, uv) { return "texture(" + id + ", " + uv + ")"; },
-    sampleCube: function(id, dir) { return "cubeTexture(" + id + ", " + dir + ")"; },
+    sampleCube: function(id, dir, is_sharp) { return "cubeTexture(" + id + ", " + dir + (is_sharp ? ", 0.0" : "") + ")"; },
 
     // Colors are chosen in sRGB, and three.js calculates the light with linear ones
     color: function(rgba)

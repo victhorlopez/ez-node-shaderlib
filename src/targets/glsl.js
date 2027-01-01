@@ -19,7 +19,8 @@ var glsl_locals = {
  *   call(name, args, in_type)      calls a function of glsl, in_type is "float" if none of the arguments is a vector
  *   color(rgba)                    a color chosen by a person, as four numbers
  *   sample2D(id, uv)               reads a texture
- *   sampleCube(id, dir)            reads a cubemap
+ *   sampleCube(id, dir, is_sharp)  reads a cubemap. is_sharp is without its smaller copies, if the target has them: where the direction
+ *                                  jumps from a pixel to the next one they are seen as lines
  *   readTexture(name, id, uv, texture_type)        declares a variable with a texture, that can be a normal map
  *   branch(type, name, a, b, codes, results)       if a > b, a < b, or they are equal. Each one has its code and its result
  *   fresnel(name, normal, exp)

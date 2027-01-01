@@ -16,6 +16,7 @@ export function LGraphCubemap()
     this.options =  this.options || {};
     this.options.is_global = {hidden:false};
     this.properties.color_space = "Auto";
+    this.properties.sharp = false;
     this.options = {    texture_url:{hidden:1}, color_space:LGraphTexture.getColorSpaceOptions()};
 
 
@@ -46,6 +47,7 @@ LGraphCubemap.prototype.processInputCode = function(scope)
                 input:input_code.getOutputVar(),
                 texture_id:texture_name,
                 scope:scope,
+                is_sharp:!!this.properties.sharp,
                 order:this.order
             });
         color_code.merge(input_code);

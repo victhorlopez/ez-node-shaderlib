@@ -1,5 +1,6 @@
 import { CodePiece } from '../core/code_piece.js';
 import { EZShaderLib } from '../core/shaderlib.js';
+import { getGemFacets } from './gem.js';
 import { exportTextures, getInstancesComment } from './webgl.js';
 
 // The node materials of three.js (MeshStandardNodeMaterial...), written in TSL, that is javascript. The graph only gives the
@@ -58,7 +59,7 @@ var COLORS = ["albedo", "emission", "sheen", "subsurface color"];
 var FUNCTIONS = ["float", "vec2", "vec3", "vec4", "texture", "cubeTexture", "add", "sub", "mul", "div", "length", "exp", "exp2",
     "sin", "normalize", "cos", "tan", "asin", "acos", "atan", "abs", "sign", "floor", "ceil", "fract", "distance", "dot", "cross",
     "reflect", "mod", "min", "max", "step", "pow", "refract", "mix", "smoothstep", "clamp", "negate", "select", "greaterThan", "lessThan",
-    "dFdx", "dFdy", "fwidth", "fractalNoise", "ridgedNoise", "turbulentNoise", "fractalVolumeNoise", "ridgedVolumeNoise", "turbulentVolumeNoise", "voronoi", "voronoi3", "waves", "marchVolume", "leaveSphere", "leaveBox", "sceneDistance",
+    "dFdx", "dFdy", "fwidth", "fractalNoise", "ridgedNoise", "turbulentNoise", "fractalVolumeNoise", "ridgedVolumeNoise", "turbulentVolumeNoise", "voronoi", "voronoi3", "waves", "marchVolume", "traceGem", "leaveSphere", "leaveBox", "sceneDistance",
     "sceneCameraDistance", "sceneLinearDepth", "sqrt", "log", "frontFacing", "negateOnBackSide", "transformDirection", "modelWorldMatrix"];
 
 // Values of the materials of three.js for the inputs that are not connected, the others are 1
@@ -84,6 +85,7 @@ var getFoldedNoise = function(name, value, result){
 };
 // The noises inside of a Volume are the same with a pattern that is calculated only once
 var VOLUME_NOISE = "volumeNoise(p)";
+var GEM = getGemFacets();
 var HELPERS = {
     volumePattern: [
         "// The noise of 16 cells in each direction, that repeats: reading it is much faster than calculating it in each step",
@@ -212,7 +214,7 @@ var HELPERS = {
         "    const f = fract(p).toVar();",
         "    const nearest = float(8.0).toVar();",
         "    const second = float(8.0).toVar();",
-        "    const number = float(0.0).toVar();",
+        "    const nearest_cell = vec3(0.0).toVar();",
         "    const range = { start: -1, end: 1, condition: '<=' };",
         "    Loop(range, range, range, ({ i, j, k }) => {",
         "        const g = vec3(float(k), float(j), float(i)).toVar();",
@@ -221,11 +223,13 @@ var HELPERS = {
         "        If(d.lessThan(nearest), () => {",
         "            second.assign(nearest);",
         "            nearest.assign(d);",
-        "            number.assign(fract(hash.x.add(hash.y).add(hash.z)));",
+        "            nearest_cell.assign(g);",
         "        }).Else(() => {",
         "            second.assign(min(second, d));",
         "        });",
         "    });",
+        "    // not inside of the loop: with Direct3D, that WebGL uses in Windows, the sum is 0 there",
+        "    const number = fract(dot(voronoi3Hash(cell.add(nearest_cell)), vec3(1.0)));",
         "    return vec3(nearest, second.sub(nearest).mul(0.5), number);",
         "}, { p: 'vec3', time: 'float', jitter: 'float', return: 'vec3' });"
     ],
@@ -290,9 +294,10 @@ var HELPERS = {
         "// Goes through the mesh from the camera, and adds the color of what it finds in each step. Each pixel starts in a different part of the",
         "// first step: without it the steps are seen as bands. With shadow_steps it also looks at how much there is between each step and the light.",
         "// xyz: color, w: how much of it is seen",
-        "const marchVolume = (inside, leave, start, steps, strength, shadow_steps, direction, bright, dark) => Fn(() => {",
+        "const marchVolume = (inside, leave, start, steps, strength, shadow_steps, direction, bright, dark, refraction = 1) => Fn(() => {",
         "    const eye = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1.0)).xyz;",
         "    const ray = normalize(start.sub(eye)).toVar();",
+        "    if (refraction > 1) ray.assign(refract(ray, normalize(normalLocal), 1 / refraction)); // like inside of glass",
         "    const stride = leave(start, ray).div(steps).toVar();",
         "    const grain = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189)).toVar();",
         "    const light_step = normalize(modelWorldMatrixInverse.mul(vec4(direction, 0.0)).xyz).mul(0.3 / Math.max(shadow_steps, 1)).toVar();",
@@ -321,6 +326,43 @@ var HELPERS = {
         "    });",
         "    return vec4(sum.div(max(behind.oneMinus(), 0.0001)), behind.oneMinus());",
         "})();"
+    ],
+    traceGem: [
+        "// Follows the light inside of a brilliant cut, until it leaves: gives its direction there. The sides are the ones of the mesh gem",
+        "const traceGem = (start, ray, normal, index, bounces) => Fn(() => {",
+        "    const place = vec3(start).toVar();",
+        "    const inside = refract(ray, normal, float(1.0).div(index)).toVar();",
+        "    const result = vec3(0.0).toVar();",
+        "    Loop({ start: int(0), end: int(bounces), type: 'int', condition: '<', name: 'j' }, () => {",
+        "        const near = float(10.0).toVar();",
+        "        const side = vec3(0.0, 1.0, 0.0).toVar();",
+        "        const look = (facet, distance) => {",
+        "            const speed = dot(facet, inside).toVar();",
+        "            const length = distance.sub(dot(facet, place)).div(max(speed, 0.00001)).toVar();",
+        "            If(speed.greaterThan(0.00001).and(length.lessThan(near)), () => {",
+        "                near.assign(length);",
+        "                side.assign(facet);",
+        "            });",
+        "        };",
+        "        look(vec3(0.0, 1.0, 0.0), float(" + GEM.table + "));",
+        "        const around = vec2(1.0, 0.0).toVar();",
+        "        Loop({ start: int(0), end: int(8), type: 'int', condition: '<' }, () => {",
+        "            const turn = (x, y) => vec2(around.x.mul(x).sub(around.y.mul(y)), around.x.mul(y).add(around.y.mul(x)));",
+        "            const facet = (x, y, width, height, distance) => {",
+        "                const flat = turn(x, y).mul(width);",
+        "                look(vec3(flat.x, height, flat.y).toVar(), float(distance));",
+        "            };",
+        GEM.facets.map(function(facet){ return "            facet(" + facet.join(", ") + ");"; }).join("\n"),
+        "            around.assign(turn(" + GEM.turn.join(", ") + "));",
+        "        });",
+        "        place.addAssign(inside.mul(near));",
+        "        result.assign(refract(inside, side.negate(), index));",
+        "        If(dot(result, result).greaterThan(0.0), () => { Break(); });",
+        "        inside.assign(reflect(inside, side));",
+        "        result.assign(inside); // the light that never leaves",
+        "    });",
+        "    return result;",
+        "})();"
     ]
 };
 
@@ -333,6 +375,7 @@ var FRAGMENT_VARIABLES = [
     ["v_local_pos", [], ["const v_local_pos = positionLocal;"]],
     ["v_instance", [], ["const v_instance = float(instanceIndex);"]],
     ["v_local_normal", [], ["const v_local_normal = normalLocal;"]],
+    ["local_eye", [], ["const local_eye = mul(modelWorldMatrixInverse, vec4(cameraPosition, 1.0)).xyz;"]],
     ["view_dir", ["v_pos"], ["const view_dir = normalize(sub(v_pos, cameraPosition));"]],
     ["depth", [], ["const depth = div(mul(cameraFar, sub(negate(positionView.z), cameraNear)), sub(cameraFar, cameraNear));"]],
     ["screen_pos", [], ["const screen_point = getScreenPosition(positionView, cameraProjectionMatrix); // from the top",
@@ -747,7 +790,7 @@ EZShaderLib.targets["three-nodes"] = {
             code: ["const " + call.name + " = (v_local_pos) => {"]
                 .concat(lines.concat("return { density: " + values[0] + ", color: " + values[1] + " };").map(function(line){ return "    " + line; }), "};"),
             call: this.declare("vec4", call.outputs.density.variable, "marchVolume(" + [call.name, volume.shape == "Box" ? "leaveBox" : "leaveSphere", "v_local_pos",
-                volume.steps.toFixed(1), volume.strength.toFixed(5), volume.shadow_steps.toFixed(1), volume.direction, volume.bright, volume.dark].join(",") + ")")
+                volume.steps.toFixed(1), volume.strength.toFixed(5), volume.shadow_steps.toFixed(1), volume.direction, volume.bright, volume.dark].concat(volume.refraction > 1 ? volume.refraction.toFixed(5) : []).join(",") + ")")
         };
     },
 
@@ -839,7 +882,7 @@ EZShaderLib.targets["three-nodes"] = {
         var world = "transformDirection(" + normal + ",modelWorldMatrix)";
         return is_vertex ? world : "negateOnBackSide(" + world + ")";
     },
-    localEye: function() { return "local_eye"; }, // one of VERTEX_VARIABLES
+    localEye: function() { return "local_eye"; }, // one of the variables of both shaders
     worldNormalHeader: function() { return ""; },
     helper: function() { return ""; }, // createShader adds the ones of HELPERS
     reflectedVector: function() { return this.declare("vec3", "reflected_vector", "reflect(view_dir,normal)"); },

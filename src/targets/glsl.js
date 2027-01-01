@@ -36,7 +36,7 @@ var glsl_locals = {
  *                                  "camera", or from the camera but "linear", from 0 to 1. If the scene can't be read it is far
  *   frontFacing(name, is_vertex)   declares a float, 1 in the front of the surface and 0 in the back
  *   worldNormal(normal, is_vertex) a normal in the space of the object, in world space
- *   localEye()                     the position of the camera in the space of the object, only in the vertex shader
+ *   localEye()                     the position of the camera in the space of the object. The fragment shader needs worldNormalHeader for it
  *   worldNormalHeader()            what worldNormal has to declare before main in the fragment shader, or nothing
  *   helper(name)                   code of a function that the ones above call, or nothing if the target adds it by itself
  *   materialFunction(call)         the function of a material that is inside another graph, see material_call.js. Returns {name, code, call}:

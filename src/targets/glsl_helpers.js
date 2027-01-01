@@ -1,7 +1,10 @@
 import { EZShaderLib } from '../core/shaderlib.js';
+import { getGemFacets } from './gem.js';
 
 // Functions that some nodes call, for every dialect of GLSL. The ones of three_nodes.js do the same, so the patterns do not
 // change with the target: a change here has to be done there too.
+var GEM = getGemFacets();
+
 function getFoldedNoise(name, value, result)
 {
     return "float " + name + "(vec3 p, float octaves) {\n" +
@@ -108,7 +111,7 @@ EZShaderLib.glsl_helpers = {
         "      vec3 f = fract(p);\n" +
         "      float nearest = 8.0;\n" +
         "      float second = 8.0;\n" +
-        "      float number = 0.0;\n" +
+        "      vec3 nearest_cell = vec3(0.0);\n" +
         "      for (int z = -1; z <= 1; z++)\n" +
         "      for (int y = -1; y <= 1; y++)\n" +
         "      for (int x = -1; x <= 1; x++) {\n" +
@@ -118,11 +121,13 @@ EZShaderLib.glsl_helpers = {
         "            if (d < nearest) {\n" +
         "                  second = nearest;\n" +
         "                  nearest = d;\n" +
-        "                  number = fract(hash.x + hash.y + hash.z);\n" +
+        "                  nearest_cell = g;\n" +
         "            } else {\n" +
         "                  second = min(second, d);\n" +
         "            }\n" +
         "      }\n" +
+        "      // not inside of the loop: with Direct3D, that WebGL uses in Windows, the sum is 0 there\n" +
+        "      float number = fract(dot(voronoi3Hash(cell + nearest_cell), vec3(1.0)));\n" +
         "      return vec3(nearest, 0.5 * (second - nearest), number);\n" +
         "}\n",
 
@@ -169,5 +174,42 @@ EZShaderLib.glsl_helpers = {
         "      }\n" +
         "      sum /= total;\n" +
         "      return vec4(sum.xyz, clamp(sum.w, 0.0, 1.0));\n" +
+        "}\n",
+
+    // Follows the light inside of a brilliant cut, until it leaves: gives its direction there. The sides are the ones of the mesh gem
+    traceGem: "void lookGem(vec3 facet, float distance, vec3 place, vec3 inside, inout float near, inout vec3 side) {\n" +
+        "      float speed = dot(facet, inside);\n" +
+        "      float far = (distance - dot(facet, place)) / max(speed, 0.00001);\n" +
+        "      if (speed > 0.00001 && far < near) {\n" +
+        "            near = far;\n" +
+        "            side = facet;\n" +
+        "      }\n" +
+        "}\n" +
+        "vec2 turnGem(vec2 a, float x, float y) { return vec2(a.x * x - a.y * y, a.x * y + a.y * x); }\n" +
+        "vec3 traceGem(vec3 start, vec3 ray, vec3 normal, float index, float bounces) {\n" +
+        "      vec3 place = start;\n" +
+        "      vec3 inside = refract(ray, normal, 1.0 / index);\n" +
+        "      vec3 result = vec3(0.0);\n" +
+        "      for (int j = 0; j < 12; j++) {\n" +
+        "            if (float(j) >= bounces) break;\n" +
+        "            float near = 10.0;\n" +
+        "            vec3 side = vec3(0.0, 1.0, 0.0);\n" +
+        "            lookGem(vec3(0.0, 1.0, 0.0), " + GEM.table + ", place, inside, near, side);\n" +
+        "            vec2 around = vec2(1.0, 0.0);\n" +
+        "            vec2 flat_side;\n" +
+        "            for (int i = 0; i < 8; i++) {\n" +
+        GEM.facets.map(function(facet){
+            return "                  flat_side = turnGem(around, " + facet[0] + ", " + facet[1] + ") * " + facet[2] + ";\n" +
+                "                  lookGem(vec3(flat_side.x, " + facet[3] + ", flat_side.y), " + facet[4] + ", place, inside, near, side);\n";
+        }).join("") +
+        "                  around = turnGem(around, " + GEM.turn.join(", ") + ");\n" +
+        "            }\n" +
+        "            place += inside * near;\n" +
+        "            result = refract(inside, -side, index);\n" +
+        "            if (dot(result, result) > 0.0) break;\n" +
+        "            inside = reflect(inside, side);\n" +
+        "            result = inside;\n" + 
+        "      }\n" +
+        "      return result;\n" +
         "}\n"
 };

@@ -22,7 +22,7 @@ LGraphHeightToNormal.prototype.processInputCode = function(scope)
         return PProcedural.addNextPixel(height, derivative);
     });
     var code = this.codes[0] = this.shader_piece.getCode({
-        out_var:"bump_"+this.id,
+        out_var:this.getVarName("bump"),
         args:[height.getOutputVar(), next[0], next[1], Number(this.properties.Strength).toFixed(4)],
         scope:scope,
         order:this.order

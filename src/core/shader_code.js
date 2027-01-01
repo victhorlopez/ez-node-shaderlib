@@ -26,6 +26,16 @@ ShaderCode.prototype.setOrder = function(order)
 };
 
 
+// Moves its own lines, before merging others
+ShaderCode.prototype.setBodyOrder = function(order)
+{
+    [this.vertex, this.fragment].forEach(function(piece){
+        var body = piece.getBody();
+        for(var id in body)
+            body[id].order = order;
+    });
+};
+
 ShaderCode.prototype.merge = function (other_code)
 {
     if(other_code === EZShaderLib.EMPTY_CODE || this === EZShaderLib.EMPTY_CODE)

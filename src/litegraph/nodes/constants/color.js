@@ -9,7 +9,7 @@ function LGraphConstColor()
     this.options.is_global = {hidden:false};
     this.boxcolor = this.properties.color;
     this.shader_piece = new PConstant("vec4"); // hardcoded for testing
-    this.global_var = {name:"vec4_"+this.id, is_color: true, value: this.properties , getValue:function(){return LiteGraph.hexToColor(this.value["color"], true)}};
+    this.global_var = {name:this.getVarName("vec4"), is_color: true, value: this.properties , getValue:function(){return LiteGraph.hexToColor(this.value["color"], true)}};
 }
 
 LGraphConstColor.title = "Color";
@@ -39,7 +39,7 @@ LGraphConstColor.prototype.onExecute = function()
 LGraphConstColor.prototype.processInputCode = function(scope)
 {
     this.codes[0] = this.shader_piece.getCode(
-        { out_var:"vec4_"+this.id,
+        { out_var:this.getVarName("vec4"),
             a:EZShaderLib.target.color(LiteGraph.hexToColor(this.properties["color"], true)),
             is_global:this.properties.is_global,
             scope:scope,
@@ -55,7 +55,7 @@ LGraphConstColor.prototype.callbackIsGlobal = function(  )
     if(this.id in this.graph.globals)
         delete this.graph.globals[this.id];
     else{
-        this.graph.globals[this.id] = {name:"vec4_"+this.id, is_color: true, value: this.properties , getValue:function(){return LiteGraph.hexToColor(this.value["color"], true)}};
+        this.graph.globals[this.id] = {name:this.getVarName("vec4"), is_color: true, value: this.properties , getValue:function(){return LiteGraph.hexToColor(this.value["color"], true)}};
     }
 
 

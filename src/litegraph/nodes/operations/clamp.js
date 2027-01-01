@@ -35,7 +35,7 @@ LGraphClamp.prototype.onGetNullCode = function(slot, scope)
 {
     if(slot == 1){
         var code = this.number_piece.getCode({
-            out_var:"float_"+this.id+""+ slot,
+            out_var:this.getInputVarName(slot),
             a:this.properties["min"].toFixed(3),
             scope:scope,
             order:this.order-1
@@ -44,7 +44,7 @@ LGraphClamp.prototype.onGetNullCode = function(slot, scope)
     }
     else if(slot == 2){
         var code = this.number_piece.getCode({
-            out_var:"float_"+this.id+""+ slot,
+            out_var:this.getInputVarName(slot),
             a:this.properties["max"].toFixed(3),
             scope:scope,
             order:this.order-1
@@ -54,7 +54,7 @@ LGraphClamp.prototype.onGetNullCode = function(slot, scope)
 
     // x is not connected
     return this.number_piece.getCode({
-        out_var:"float_"+this.id+""+ slot,
+        out_var:this.getInputVarName(slot),
         a:"0.000",
         scope:scope,
         order:this.order-1

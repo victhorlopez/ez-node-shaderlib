@@ -48,7 +48,7 @@ LGraphNoise.prototype.processInputCode = function(scope)
     var inputs = getPatternInputs(this, scope);
     var octaves = Math.min(6, Math.max(1, Math.round(this.properties.Octaves)));
     var code = this.codes[0] = this.shader_piece.getCode({
-        out_var:"noise_"+this.id,
+        out_var:this.getVarName("noise"),
         args:[inputs.coordinate, Number(this.properties.Scale).toFixed(3), octaves.toFixed(1), inputs.time, inputs.type],
         scope:scope,
         order:this.order

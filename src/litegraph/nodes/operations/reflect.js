@@ -27,7 +27,7 @@ LGraphReflect.prototype.processInputCode = function(scope)
     // (output, incident, normal)
     if(code_incident && code_normal){
         var output_code = this.codes[0] = this.shader_piece.getCode(
-            { out_var: "reflect_" + this.id,
+            { out_var: this.getVarName("reflect"),
                 a: code_incident.getOutputVar(),
                 b: code_normal.getOutputVar(),
                 scope: scope,

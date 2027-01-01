@@ -314,6 +314,55 @@ ShaderNode.prototype.connectByTypeOutput = function(slot, source_node)
 // ShaderNode: shader code
 //*********************************************************************************
 
+/**
+ * the title that a person gave to the node, as a part of the name of a variable. Empty if it has none, or nothing of it can be used
+ * @method getTitleName
+ **/
+ShaderNode.prototype.getTitleName = function()
+{
+    var type = LiteGraph.registered_node_types[this.type] || this.constructor;
+    if(!this.title || this.title == type.title)
+        return "";
+    return String(this.title).normalize("NFD").replace(/[\u0300-\u036f]/g, "") // the letters without their accents
+        .replace(/[^A-Za-z0-9]+/g, "_") // glsl does not accept two _ together
+        .slice(0, 40).replace(/^_|_$/g, "");
+};
+
+/**
+ * the name of the variable of the node, like mul_12, or mul_speed if its title is Speed
+ * @method getVarName
+ * @param {String} prefix
+ **/
+ShaderNode.prototype.getVarName = function(prefix)
+{
+    return prefix + "_" + (this.var_name || this.id); // ShaderGraph.updateVarNames sets var_name
+};
+
+/**
+ * the name of the variable with the value of an input that is not connected
+ * @method getInputVarName
+ * @param {Number|String} input its position or its letter
+ **/
+ShaderNode.prototype.getInputVarName = function(input)
+{
+    if(this.var_name)
+        return "float_" + this.var_name + "_in" + input;
+    return typeof input == "number" ? "float_" + this.id + input : "float_" + input + this.id;
+};
+
+/**
+ * changes the title, that is also in the code. Without a title it takes the one of its type
+ * @method setTitle
+ * @param {String} title
+ **/
+ShaderNode.prototype.setTitle = function(title)
+{
+    this.title = title.trim() || LiteGraph.registered_node_types[this.type].title;
+    this.size[0] = Math.max(this.size[0], this.computeSize()[0]);
+    this.setDirtyCanvas(true, true);
+    LiteGraph.dispatchEvent("contentChange", null, null);
+};
+
 ShaderNode.prototype.processInputCode = function(scope)
 {
 

@@ -43,7 +43,7 @@ LGraphVecToVec.prototype.processInputCode = function(scope)
     var v = this.getInputCode(0) || EZShaderLib.EMPTY_CODE;
 
     var output_code = this.codes[0] = this.shader_piece.getCode(
-        {   out_var:"float_"+this.id,
+        {   out_var:this.getVarName("float"),
             out_type:"float",
             in_type:this.getInputType(),
             a: v.getOutputVar() || "0.0",
@@ -53,7 +53,7 @@ LGraphVecToVec.prototype.processInputCode = function(scope)
     output_code.merge(v);
 
     output_code = this.codes[1] = this.shader_piece.getCode(
-        {   out_var:"vec2_"+this.id,
+        {   out_var:this.getVarName("vec2"),
             out_type:"vec2",
             in_type:this.getInputType(),
             a: v.getOutputVar() || "0.0",
@@ -63,7 +63,7 @@ LGraphVecToVec.prototype.processInputCode = function(scope)
     output_code.merge(v);
 
     output_code = this.codes[2] = this.shader_piece.getCode(
-        {   out_var:"vec3_"+this.id,
+        {   out_var:this.getVarName("vec3"),
             out_type:"vec3",
             in_type:this.getInputType(),
             a: v.getOutputVar() || "0.0",
@@ -73,7 +73,7 @@ LGraphVecToVec.prototype.processInputCode = function(scope)
     output_code.merge(v);
 
     output_code = this.codes[3] = this.shader_piece.getCode(
-        {   out_var:"vec4_"+this.id,
+        {   out_var:this.getVarName("vec4"),
             out_type:"vec4",
             in_type:this.getInputType(),
             a: v.getOutputVar() || "0.0",

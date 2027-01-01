@@ -9,7 +9,7 @@ LGraphSceneDepth.desc = "Distance from the surface to what is seen behind it, li
 
 LGraphSceneDepth.prototype.processInputCode = function(scope)
 {
-    this.codes[0] = this.shader_piece.getCode({out_var:"scene_depth_"+this.id, args:[], scope:scope, order:this.order});
+    this.codes[0] = this.shader_piece.getCode({out_var:this.getVarName("scene_depth"), args:[], scope:scope, order:this.order});
 }
 
 LiteGraph.registerShaderNodeType("coordinates/"+LGraphSceneDepth.title, LGraphSceneDepth);

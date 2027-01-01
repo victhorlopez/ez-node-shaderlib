@@ -43,7 +43,7 @@ LGraphConstVec2.prototype.onExecute = function()
 LGraphConstVec2.prototype.processInputCode = function(scope)
 {
     this.codes[0] = this.shader_piece.getCode(
-        { out_var:"vec2_"+this.id,
+        { out_var:this.getVarName("vec2"),
             is_global:this.properties.is_global,
         a:this.valueToString(),
         scope:scope,
@@ -70,7 +70,7 @@ LGraphConstVec2.prototype.callbackIsGlobal = function(  )
     if(this.id in this.graph.globals)
         delete this.graph.globals[this.id];
     else{
-        this.graph.globals[this.id] = {name:"vec2_"+this.id, value: this.properties , getValue:function(){return [this.value.v1,this.value.v2]}};
+        this.graph.globals[this.id] = {name:this.getVarName("vec2"), value: this.properties , getValue:function(){return [this.value.v1,this.value.v2]}};
     }
 
 

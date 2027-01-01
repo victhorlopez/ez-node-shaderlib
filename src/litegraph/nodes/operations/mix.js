@@ -50,7 +50,7 @@ LGraphMix.prototype.onGetNullCode = function(slot, scope)
 {
     if(slot == 2){
         var code = this.number_piece.getCode(
-            { out_var:"float_"+this.id,
+            { out_var:this.getVarName("float"),
             a:this.properties["alpha"].toFixed(3),
             scope:scope,
             order:this.order-1

@@ -52,6 +52,9 @@ ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emissio
     var has_local_pos = albedo.vertex.isLineIncluded("v_local_pos");
     if (has_local_pos)
         r += t.vertex_varying+" vec3 v_local_pos;\n";
+    var has_local_normal = albedo.vertex.isLineIncluded("v_local_normal");
+    if (has_local_normal)
+        r += t.vertex_varying+" vec3 v_local_normal;\n";
     var has_instance = albedo.vertex.isLineIncluded("v_instance");
     if (has_instance)
         r += t.vertex_varying+" float v_instance;\n";
@@ -77,6 +80,8 @@ ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emissio
         r += "      v_coord = "+t.uv+";\n";
     r += "      v_normal = ("+t.model+" * vec4("+t.normal+", 0.0)).xyz;\n";
     r += "      vec3 pos = "+t.position+";\n";
+    if (has_local_normal)
+        r += "      v_local_normal = "+t.normal+";\n";
     if (has_instance)
         r += "      v_instance = "+t.instance+";\n";
     if (albedo.vertex.isLineIncluded("depth")){
@@ -88,13 +93,18 @@ ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emissio
     // The includes are not enough to know it: some pieces ask for variables that they only read in the fragment shader.
     var offset_body = offset.vertex.getBody();
     var offset_code = Object.keys(offset_body).map(function(id){ return offset_body[id].str; }).concat(offset.getOutputVar() || "").join("\n");
-    var offset_uses_view_dir = /\bview_dir\b/.test(offset_code);
+    var offset_uses_reflection = /\breflected_vector\b/.test(offset_code);
+    var offset_uses_view_dir = offset_uses_reflection || /\bview_dir\b/.test(offset_code);
     if (offset_uses_view_dir || /\bv_pos\b/.test(offset_code))
         r += "      v_pos = ("+t.model+" * vec4(pos,1.0)).xyz;\n";
     if (/\bv_local_pos\b/.test(offset_code))
         r += "      v_local_pos = pos;\n";
     if (offset_uses_view_dir)
         r += "      vec3 view_dir = normalize(v_pos - "+t.eye+");\n";
+    if (offset_uses_reflection || /\bpixel_normal_ws\b/.test(offset_code))
+        r += "      vec3 pixel_normal_ws = normalize(v_normal);\n";
+    if (offset_uses_reflection)
+        r += "      vec3 reflected_vector = reflect(view_dir, pixel_normal_ws);\n";
 
     var body_hash = albedo.vertex.getBody();
     var sorted_map = sortMapByValue(body_hash);
@@ -157,6 +167,8 @@ ShaderConstructor.createFragmentCode = function (properties, albedo,normal,emiss
         r += t.fragment_varying+" vec3 v_pos;\n";
     if (albedo.fragment.isLineIncluded("v_local_pos"))
         r += t.fragment_varying+" vec3 v_local_pos;\n";
+    if (albedo.fragment.isLineIncluded("v_local_normal"))
+        r += t.fragment_varying+" vec3 v_local_normal;\n";
     if (albedo.fragment.isLineIncluded("v_instance"))
         r += t.fragment_varying+" float v_instance;\n";
     if (albedo.fragment.isLineIncluded("u_time"))

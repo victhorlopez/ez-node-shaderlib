@@ -51,7 +51,7 @@ LGraphSmooth.prototype.onGetNullCode = function(slot, scope)
 {
     if(slot == 0){
         var code = this.number_piece.getCode({
-                out_var:"float_"+this.id+""+ slot,
+                out_var:this.getInputVarName(slot),
             a:this.properties["lower"].toFixed(3),
             scope:scope,
             order:this.order-1
@@ -60,7 +60,7 @@ LGraphSmooth.prototype.onGetNullCode = function(slot, scope)
     }
     else if(slot == 1){
         var code = this.number_piece.getCode({
-            out_var:"float_"+this.id+""+ slot,
+            out_var:this.getInputVarName(slot),
             a:this.properties["upper"].toFixed(3),
             scope:scope,
             order:this.order-1
@@ -70,7 +70,7 @@ LGraphSmooth.prototype.onGetNullCode = function(slot, scope)
 
     // the value is not connected
     return this.number_piece.getCode({
-        out_var:"float_"+this.id+""+ slot,
+        out_var:this.getInputVarName(slot),
         a:"0.000",
         scope:scope,
         order:this.order-1

@@ -62,7 +62,7 @@ LGraphCompsToVec.prototype.processInputCode = function(scope)
 
     this.shader_piece.setType(type);
     var output_code = this.codes[0] = this.shader_piece.getCode(
-        { out_var:type+"_"+this.id,
+        { out_var:this.getVarName(type),
             a:type+"("+vars.join(",")+")",
             scope:scope,
             order:this.order

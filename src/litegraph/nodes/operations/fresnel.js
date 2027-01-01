@@ -42,7 +42,7 @@ LGraphFresnel.prototype.processInputCode = function(scope)
 
     var output_code = this.codes[0] = this.shader_piece.getCode(
         {
-            out_var:"fresnel_"+this.id,
+            out_var:this.getVarName("fresnel"),
             normal:normal,
             exp:code_exp.getOutputVar(),
             scope:scope,

@@ -200,6 +200,12 @@ ShaderGraphCanvas.onMenuNodeClone = function(value, options, e, menu, node)
     graph.afterChange();
 };
 
+// Upstream only changes the title, and here the code has it too
+ShaderGraphCanvas.onMenuNodeTitle = function(value, options, e, menu, node)
+{
+    LGraphCanvas.active_canvas.prompt("Title", node.title, function(title){ node.setTitle(title); }, e);
+};
+
 // The properties are edited in the panel of the page, that also updates the shader
 ShaderGraphCanvas.prototype.onShowNodePanel = function(node)
 {
@@ -213,6 +219,8 @@ ShaderGraphCanvas.prototype.getNodeMenuOptions = function(node)
     options.forEach(function(option){
         if(option && option.callback === LGraphCanvas.onMenuNodeClone)
             option.callback = ShaderGraphCanvas.onMenuNodeClone;
+        else if(option && option.content == "Title" && node.is_shader_node)
+            option.callback = ShaderGraphCanvas.onMenuNodeTitle;
     });
     return options.filter(function(option, i, options){
         // nor the separator after them

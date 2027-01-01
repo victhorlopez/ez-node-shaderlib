@@ -29,6 +29,9 @@ Load `litegraph.js`, `dist/ez-node-shaderlib.core.js` and `dist/ez-node-shaderli
     graph.material = "standard"; // or physical, phong, lambert, toon, basic
     var file = EZShaderLib.targets["three-nodes"].exportFile(graph.generateShader(EZShaderLib.targets["three-nodes"]));
 
+If a node has a title, its variable has it in the name: `node.setTitle("Inner speed")` makes `mul_12` be `mul_Inner_speed`. Accents, spaces and
+other symbols are taken out, and the id is added if another node already has that name.
+
 The nodes do not load images by themselves: replace `LiteGraph.shader_textures`, see `src/litegraph/nodes/gl/texturesample.js`.
 
 Adding a node

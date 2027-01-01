@@ -156,7 +156,7 @@ LGraphTexture.prototype.processInputCode = function(scope)
     if(input_code){
         var texture_name = this.getTextureUniform();
         var color_output = this.codes[1] = this.shader_piece.getCode(
-            {   out_var:"color_"+this.id,
+            {   out_var:this.getVarName("color"),
                 input:input_code.getOutputVar(),
                 texture_id:texture_name,
                 texture_type:texture_type,

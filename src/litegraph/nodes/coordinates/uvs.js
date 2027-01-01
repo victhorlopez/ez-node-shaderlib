@@ -32,7 +32,7 @@ LGraphUVs.prototype.processInputCode = function(scope)
     this.codes[0] = this.shader_piece.getCode({order:this.order,
                                                 utiling:this.properties.UTiling.toFixed(3),
                                                 vtiling:this.properties.VTiling.toFixed(3),
-                                                out_var:"uvs_"+this.id,
+                                                out_var:this.getVarName("uvs"),
                                                 scope:scope
                                                 }); // I need to check texture id
 }

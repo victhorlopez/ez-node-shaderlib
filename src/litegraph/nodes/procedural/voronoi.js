@@ -23,7 +23,7 @@ LGraphVoronoi.prototype.processInputCode = function(scope)
 {
     var inputs = getPatternInputs(this, scope);
     var code = (inputs.type == "vec3" ? this.solid_piece : this.shader_piece).getCode({
-        out_var:"voronoi_"+this.id,
+        out_var:this.getVarName("voronoi"),
         args:[inputs.coordinate, Number(this.properties.Scale).toFixed(3), inputs.time, Number(this.properties.Jitter).toFixed(3), inputs.type],
         scope:scope,
         order:this.order

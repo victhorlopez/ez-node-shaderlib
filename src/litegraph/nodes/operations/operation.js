@@ -52,7 +52,7 @@ LGraphOperation.prototype.onGetNullCode = function(slot, scope)
     if(slot == 0){
         var code = this.number_piece.getCode(
             {
-                out_var:"float_A"+this.id,
+                out_var:this.getInputVarName("A"),
                 a:this.properties["A"].toFixed(3),
                 scope:scope,
                 order:this.order-1
@@ -61,7 +61,7 @@ LGraphOperation.prototype.onGetNullCode = function(slot, scope)
     } else if(slot == 1){
         var code = this.number_piece.getCode(
             {
-                out_var:"float_B"+this.id,
+                out_var:this.getInputVarName("B"),
                 a:this.properties["B"].toFixed(3),
                 scope:scope,
                 order:this.order-1

@@ -37,6 +37,63 @@ ShaderGraph.prototype.getShaderNodes = function()
     return this._nodes_in_order.filter(function(node){ return node.is_shader_node; });
 };
 
+(function(){
+
+// What the code already has after the prefix of a node: reflect_dir and fresnel_dot
+var used_names = ["dir", "dot"];
+
+// The code adds something to the name of some nodes to make more variables. Only nodes of the same type can be mistaken
+// by a number: some have steps, like pingpong_speed_1, and that is also a usual title.
+function isMadeFrom(name, other, same_type)
+{
+    if(name == other || name == "fresnel_" + other || name == "value_" + other)
+        return true;
+    var added = name.indexOf(other) == 0 ? name.slice(other.length) : "";
+    return /^(_(x|y|det|slope|nx|ny|in\w))+$/.test(added) || same_type && /^(_(\d+|nx|ny))+$/.test(added);
+}
+
+/**
+ * Chooses the names of the variables of the nodes that have a title. If it is repeated, the next ones also have their id.
+ * @method updateVarNames
+ */
+ShaderGraph.prototype.updateVarNames = function()
+{
+    var used = used_names.map(function(name){ return {name: name}; });
+    var titled = [];
+    this._nodes.forEach(function(node){
+        if(!node.is_shader_node)
+            return;
+        node.var_name = node.getTitleName();
+        if(node.var_name)
+            titled.push(node);
+        else
+            [String(node.id), "A" + node.id, "B" + node.id].forEach(function(name){ used.push({name: name, type: node.type}); });
+    });
+    titled.forEach(function(node){
+        var title = node.var_name;
+        var isFree = function(name){
+            return !used.some(function(other){
+                var same_type = other.type == node.type;
+                return isMadeFrom(name, other.name, same_type) || isMadeFrom(other.name, name, same_type);
+            });
+        };
+        if(/^\d+$/.test(title) || !isFree(title)) // only a number would be like the id of another node
+            node.var_name = title + "_id" + node.id;
+        for(var i = 2; !isFree(node.var_name); ++i)
+            node.var_name = title + "_id" + node.id + "_n" + i;
+        used.push({name: node.var_name, type: node.type});
+    });
+
+    // the uniforms have the name of the variable. The editor can add others that are not of a node
+    for(var id in this.globals){
+        var node = this.getNodeById(id);
+        if(node)
+            this.globals[id].name = node.getVarName(node.outputs[0].type);
+    }
+};
+
+})();
+
 /**
  * Updates the types of all the nodes and marks in red the links between types that do not match
  * @method checkLinksIntegrity

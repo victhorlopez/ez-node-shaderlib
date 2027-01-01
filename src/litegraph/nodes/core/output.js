@@ -200,6 +200,7 @@ LGraphShader.prototype.convertCode = function(slot, code) {
 LGraphShader.prototype.generateShader = function(target)
 {
     var that = this;
+    this.graph.updateVarNames();
     var shader = EZShaderLib.withTarget(target, function(){ return that.assembleShader(); });
     shader.instances = Math.min(LGraphShader.MAX_INSTANCES, Math.max(1, Math.round(this.properties.instances) || 1));
     return shader;

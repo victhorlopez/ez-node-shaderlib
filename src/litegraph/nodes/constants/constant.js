@@ -39,7 +39,7 @@ LGraphConstant.prototype.onExecute = function()
 LGraphConstant.prototype.processInputCode = function(scope)
 {
     this.codes[0] = this.shader_piece.getCode(
-        { out_var:"float_"+this.id,
+        { out_var:this.getVarName("float"),
             a:this.properties["value"].toFixed(3),
             is_global:this.properties.is_global,
             scope:scope,
@@ -67,7 +67,7 @@ LGraphConstant.prototype.callbackIsGlobal = function(  )
     if(this.id in this.graph.globals)
         delete this.graph.globals[this.id];
     else{
-        this.graph.globals[this.id] = {name:"float_"+this.id, value: this.properties , getValue:function(){return this.value.value}};
+        this.graph.globals[this.id] = {name:this.getVarName("float"), value: this.properties , getValue:function(){return this.value.value}};
     }
 
 

@@ -32,7 +32,7 @@ LGraph1ParamNode.prototype.processInputCode = function(scope, priority_modifier)
     if(code_A){
         // (output, incident, normal)
         var output_code = this.codes[0] = this.shader_piece.getCode(
-            { out_var:this.getCodeName() + "_" + this.id,
+            { out_var:this.getVarName(this.getCodeName()),
                 a:code_A.getOutputVar(),
                 scope:scope,
                 out_type:this.getOutputType(),

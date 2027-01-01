@@ -42,7 +42,7 @@ LGraphPanner.prototype.processInputCode = function(scope)
     //(out_var, input, dx, dy, scope, out_type)
 
     var output_code = this.codes[0] = this.shader_piece.getCode(
-        { out_var:"panner_"+this.id,
+        { out_var:this.getVarName("panner"),
         input:code_input.getOutputVar(),
         time:code_time.getOutputVar(),
         dx:this.properties.SpeedX.toFixed(3),

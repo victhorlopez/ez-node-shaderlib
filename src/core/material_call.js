@@ -12,6 +12,8 @@ import { EZShaderLib } from './shaderlib.js';
  *   uvs         variable for the parameter `uvs`, null if the function does not read it
  *   outputs     {channel: {type, value, variable}}, value is the one inside, and variable the one outside
  *   body        CodePiece with the lines of the function
+ *   volume      only for a Volume, {shape, steps, strength}: the function gives how dense it is in any position, and the line goes
+ *               through the mesh with it. See target.volumeFunction
  *
  * Each input of Output asks for some channels, and merging their codes puts them together in only one call.
  */
@@ -33,7 +35,7 @@ CodePiece.prototype.addCall = function(call, order)
     var id = getCallId(call);
     var item = this.body_hash[id];
     if(!item) // not the same objects, other codes can have them
-        item = this.body_hash[id] = {str: "", order: order, call: {name: call.name, is_normal: call.is_normal, uvs: null, outputs: {}, body: new CodePiece()}};
+        item = this.body_hash[id] = {str: "", order: order, call: {name: call.name, is_normal: call.is_normal, uvs: null, outputs: {}, body: new CodePiece(), volume: call.volume}};
     item.order = Math.min(item.order, order);
     item.call.uvs = item.call.uvs || call.uvs;
     Object.assign(item.call.outputs, call.outputs);
@@ -92,6 +94,14 @@ CodePiece.prototype.writeCalls = function(is_vertex, functions)
         var call = item.call;
         if(!call)
             return;
+        if(call.volume){
+            if(call.body.hasCalls()) // they read the position of the surface, and not the one of each step
+                throw new Error("The density of a Volume can not use a Material or another Volume");
+            var volume = EZShaderLib.target.volumeFunction(call);
+            functions.push(volume);
+            item.str = volume.call;
+            return;
+        }
         call.body.writeCalls(is_vertex, functions);
         var title = "material_" + call.name + (call.is_normal && !call.is_whole ? "_normal" : "");
         var name = title;
@@ -138,5 +148,32 @@ ShaderCode.createCall = function(params)
     var outputs = {};
     outputs[params.channel] = {type: params.type, value: params.value, variable: result.output_var};
     piece.addCall({name: params.name, is_normal: CodePiece.ORDER_MODIFIER != 0, uvs: uvs, outputs: outputs, body: inside}, piece.order);
+    return result;
+};
+
+/**
+ * The code of how much of a volume is seen in front of what is behind it, from 0 to 1
+ * @param {Object} params name, density (the code that is calculated in each step, a float), volume, out_var, scope and order
+ */
+ShaderCode.createVolume = function(params)
+{
+    var is_vertex = params.scope == CodePiece.VERTEX;
+    var result = new ShaderCode(new CodePiece(params.order), new CodePiece(params.order), params.out_var);
+    var piece = is_vertex ? result.vertex : result.fragment;
+    if(is_vertex){ // there is no ray in the vertices
+        piece.setBody(EZShaderLib.target.declare("float", params.out_var, "0.0"));
+        return result;
+    }
+    var inside = params.density.fragment;
+    piece.setHeaderFromHashMap(inside.getHeader());
+    piece.setIncludesFromHashMap(inside.includes);
+    piece.setIncludesFromMap({v_local_pos: 1});
+    piece.addCall({
+        name: params.name,
+        uvs: null,
+        outputs: {density: {type: "float", value: params.density.getOutputVar(), variable: params.out_var}},
+        body: inside,
+        volume: params.volume
+    }, params.order);
     return result;
 };

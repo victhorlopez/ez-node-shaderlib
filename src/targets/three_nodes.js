@@ -58,7 +58,7 @@ var COLORS = ["albedo", "emission", "sheen", "subsurface color"];
 var FUNCTIONS = ["float", "vec2", "vec3", "vec4", "texture", "cubeTexture", "add", "sub", "mul", "div", "length", "exp", "exp2",
     "sin", "normalize", "cos", "tan", "asin", "acos", "atan", "abs", "sign", "floor", "ceil", "fract", "distance", "dot", "cross",
     "reflect", "mod", "min", "max", "step", "pow", "refract", "mix", "smoothstep", "clamp", "negate", "select", "greaterThan", "lessThan",
-    "dFdx", "dFdy", "fwidth", "fractalNoise", "ridgedNoise", "turbulentNoise", "voronoi", "voronoi3", "waves", "sceneDistance",
+    "dFdx", "dFdy", "fwidth", "fractalNoise", "ridgedNoise", "turbulentNoise", "voronoi", "voronoi3", "waves", "marchVolume", "leaveSphere", "leaveBox", "sceneDistance",
     "sceneCameraDistance", "sceneLinearDepth", "sqrt", "log", "frontFacing", "negateOnBackSide", "transformDirection", "modelWorldMatrix"];
 
 // Values of the materials of three.js for the inputs that are not connected, the others are 1
@@ -216,6 +216,38 @@ var HELPERS = {
         "    sum.divAssign(total);",
         "    return vec4(sum.xyz, clamp(sum.w, 0.0, 1.0));",
         "}, { position: 'vec2', time: 'float', count: 'float', direction: 'float', spread: 'float', sharpness: 'float', pull: 'float', detail: 'float', return: 'vec4' });"
+    ],
+    leaveSphere: [
+        "// how far a ray goes until it leaves the sphere, in the space of the object",
+        "const leaveSphere = (start, ray) => {",
+        "    const middle = dot(start, ray).toVar();",
+        "    return sqrt(max(middle.mul(middle).sub(dot(start, start)).add(0.25), 0.0)).sub(middle);",
+        "};"
+    ],
+    leaveBox: [
+        "// the same for the cube. A direction can't be 0, it divides",
+        "const leaveBox = (start, ray) => {",
+        "    const safe = select(abs(ray).lessThan(0.00001), vec3(0.00001), ray).toVar();",
+        "    const sides = max(start.negate().sub(0.5).div(safe), start.negate().add(0.5).div(safe)).toVar();",
+        "    return max(min(min(sides.x, sides.y), sides.z), 0.0);",
+        "};"
+    ],
+    marchVolume: [
+        "// Goes through the mesh from the camera, and adds how dense it is in each step. Each pixel starts in a different part of the first",
+        "// step: without it the steps are seen as bands",
+        "const marchVolume = (density, leave, start, steps, strength) => Fn(() => {",
+        "    const eye = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1.0)).xyz;",
+        "    const ray = normalize(start.sub(eye)).toVar();",
+        "    const stride = leave(start, ray).div(steps).toVar();",
+        "    const grain = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189)).toVar();",
+        "    const light = float(1.0).toVar(); // what still arrives from behind",
+        "    Loop({ start: int(0), end: int(steps), type: 'int', condition: '<' }, ({ i }) => {",
+        "        const place = start.add(ray.mul(stride).mul(float(i).add(grain))).toVar();",
+        "        light.mulAssign(exp(max(density(place), 0.0).mul(stride).mul(strength).negate()));",
+        "        If(light.lessThan(0.01), () => { Break(); }); // nothing else is seen",
+        "    });",
+        "    return light.oneMinus();",
+        "})();"
     ]
 };
 
@@ -264,7 +296,7 @@ var VERTEX_VARIABLES = [
 
 var IMPORTS = FUNCTIONS.concat("mat3", "uniform", "uv", "time", "deltaTime", "positionWorld", "positionView", "positionLocal", "instanceIndex",
     "normalLocal", "normalWorldGeometry", "cameraPosition", "cameraNear", "cameraFar", "cameraViewMatrix",
-    "cameraProjectionMatrix", "getScreenPosition", "viewportOpaqueMipTexture", "inverseSqrt", "greaterThanEqual", "Fn", "If", "Loop", "int",
+    "cameraProjectionMatrix", "getScreenPosition", "viewportOpaqueMipTexture", "inverseSqrt", "greaterThanEqual", "Fn", "If", "Loop", "int", "Break", "modelWorldMatrixInverse", "screenCoordinate",
     "getViewPosition", "screenUV", "viewportDepthTexture", "cameraProjectionMatrixInverse")
     .filter(function(name){ return !HELPERS[name]; });
 
@@ -622,6 +654,23 @@ EZShaderLib.targets["three-nodes"] = {
                 .concat(lines.concat("return { " + results.join(", ") + " };").map(function(line){ return "    " + line; }), "};"),
             call: "const { " + call.outputs.map(function(output){ return output.name + ": " + output.variable; }).join(", ") + " } = " +
                 call.name + "(" + (call.uvs || "") + ");\n"
+        };
+    },
+
+    // The parameter has the name of the position of the surface, so the nodes that read it get the one of each step
+    volumeFunction: function(call)
+    {
+        var output = call.outputs.density;
+        var lines = getLines(call.body);
+        return {
+            name: call.name,
+            has_uvs: false,
+            lines: lines,
+            values: [output.value],
+            code: ["const " + call.name + " = (v_local_pos) => {"]
+                .concat(lines.concat("return " + output.value + ";").map(function(line){ return "    " + line; }), "};"),
+            call: this.declare("float", output.variable, "marchVolume(" + [call.name, call.volume.shape == "Box" ? "leaveBox" : "leaveSphere", "v_local_pos",
+                call.volume.steps.toFixed(1), call.volume.strength.toFixed(5)].join(",") + ")")
         };
     },
 

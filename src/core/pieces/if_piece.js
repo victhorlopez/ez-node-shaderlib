@@ -1,8 +1,8 @@
-require(CodePiece);
-declare(PIf);
+import { CodePiece } from '../code_piece.js';
+import { ShaderCode } from '../shader_code.js';
+import { EZShaderLib } from '../shaderlib.js';
 
-
-function PIf () {
+export function PIf () {
     this.id = "if";
     this.includes = {};
 }
@@ -46,6 +46,3 @@ PIf.prototype.getCode = function (params) {
 
     return new ShaderCode(vertex, fragment, out_var);
 }
-
-
-

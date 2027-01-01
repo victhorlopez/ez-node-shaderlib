@@ -1,8 +1,7 @@
+import { CodePiece } from '../../code_piece.js';
+import { ShaderCode } from '../../shader_code.js';
 
-require(CodePiece);
-declare(PVertexPosWS);
-
-var PVertexPosWS = {};
+export var PVertexPosWS = {};
 
 PVertexPosWS.id = "cameratopixelws";
 PVertexPosWS.includes = {v_pos:1, u_eye: 1};

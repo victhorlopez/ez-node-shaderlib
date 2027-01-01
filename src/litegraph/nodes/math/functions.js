@@ -1,8 +1,9 @@
-require('1param_node');
-require('../operations/operation');
+import { LiteGraph } from '../../helpers.js';
+import { LGraph1ParamNode } from '../1param_node.js';
+import { LGraphOperation } from '../operations/operation.js';
+import { ShaderNode } from '../../shader_node.js';
 
 // The nodes that only call a function with the same name in every target
-(function(){
 
 var any_type = {types_list: {float:1, vec3:1, vec4:1, vec2:1}, use_t:1};
 
@@ -66,5 +67,3 @@ add2ParamNode("Max", "max", "The bigger one", ["A", "B"], 0);
 add2ParamNode("Min", "min", "The smaller one", ["A", "B"], 1);
 add2ParamNode("Mod", "mod", "What is left of A after dividing it by B", ["A", "B"], 1);
 add2ParamNode("Step", "step", "0 if the value is less than the edge, 1 if not", ["edge", "value"], 0);
-
-})();

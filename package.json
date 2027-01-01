@@ -3,10 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "description": "Writes the code of a shader from a graph of nodes",
-  "main": "dist/ez-node-shaderlib.core.js",
+  "type": "module",
+  "exports": {
+    ".": "./src/core/index.js",
+    "./litegraph": "./src/litegraph/index.js"
+  },
   "scripts": {
     "build": "node build.mjs",
-    "check": "node build.mjs --check",
-    "test": "npm run check && node --test"
+    "lint": "eslint .",
+    "test": "npm run lint && node --test"
+  },
+  "devDependencies": {
+    "eslint": "^10.17.0",
+    "globals": "^17.0.0",
+    "vite": "^8.4.6"
   }
 }

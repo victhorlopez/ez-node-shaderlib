@@ -1,5 +1,6 @@
-
-require('3param_node');
+import { PConstant } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { LGraph3ParamNode } from '../3param_node.js';
 
 function LGraphClamp()
 {
@@ -86,4 +87,3 @@ LGraphClamp.prototype.convertInputs = function(vars)
 
 LiteGraph.extendClass(LGraphClamp,LGraph3ParamNode);
 LiteGraph.registerShaderNodeType("math/"+LGraphClamp.title, LGraphClamp);
-

@@ -1,3 +1,6 @@
+import { PPixelNormalWS } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 //UVS
 function LGraphPixelNormalWS()
 {
@@ -23,4 +26,3 @@ LGraphPixelNormalWS.prototype.processInputCode = function(scope)
 }
 
 LiteGraph.registerShaderNodeType("coordinates/"+LGraphPixelNormalWS.title, LGraphPixelNormalWS);
-

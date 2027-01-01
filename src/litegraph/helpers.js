@@ -1,3 +1,7 @@
+import { LiteGraph } from './litegraph.js';
+import './node_previews.js'; // it adds methods to ShaderNode, and registerShaderNodeType copies them
+import { ShaderNode } from './shader_node.js';
+
 /**
  * This library does not change litegraph: it has its own classes, ShaderNode, ShaderGraph and ShaderGraphCanvas, that
  * inherit from the ones of litegraph. So other graphs and nodes of the page are not affected.
@@ -57,3 +61,5 @@ LiteGraph.registerShaderNodeType = function(type, base_class)
             base_class.prototype[i] = ShaderNode.prototype[i];
     LiteGraph.registerNodeType(type, base_class);
 };
+
+export { LiteGraph };

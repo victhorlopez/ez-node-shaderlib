@@ -1,3 +1,6 @@
+import { PProcedural } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 function LGraphSceneDepth()
 {
     this.addShaderOutput("distance","float", {float:1});

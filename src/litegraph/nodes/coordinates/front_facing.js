@@ -1,3 +1,6 @@
+import { PProcedural } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 function LGraphFrontFacing()
 {
     this.addShaderOutput("front","float", {float:1});

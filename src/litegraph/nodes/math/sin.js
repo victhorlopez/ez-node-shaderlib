@@ -1,5 +1,5 @@
-
-require('1param_node');
+import { LiteGraph } from '../../helpers.js';
+import { LGraph1ParamNode } from '../1param_node.js';
 
 function LGraphSin()
 {
@@ -23,4 +23,3 @@ LGraphSin.desc = "Sine, in radians";
 
 LiteGraph.extendClass(LGraphSin,LGraph1ParamNode);
 LiteGraph.registerShaderNodeType("math/"+LGraphSin.title, LGraphSin);
-

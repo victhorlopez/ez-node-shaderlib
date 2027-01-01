@@ -1,5 +1,6 @@
-require('./operation');
-
+import { LiteGraph } from '../../helpers.js';
+import { LGraphOperation } from './operation.js';
+import { ShaderNode } from '../../shader_node.js';
 
 function LGraphDot()
 {
@@ -22,4 +23,3 @@ LGraphDot.prototype.convertInputs = ShaderNode.prototype.matchInputTypes;
 
 LiteGraph.extendClass(LGraphDot,LGraphOperation);
 LiteGraph.registerShaderNodeType("math/"+LGraphDot.title, LGraphDot);
-

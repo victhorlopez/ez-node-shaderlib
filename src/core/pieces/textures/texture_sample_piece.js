@@ -1,7 +1,8 @@
-require(CodePiece);
-declare(PTextureSample);
+import { CodePiece } from '../../code_piece.js';
+import { ShaderCode } from '../../shader_code.js';
+import { EZShaderLib } from '../../shaderlib.js';
 
-var PTextureSample = {};
+export var PTextureSample = {};
 
 PTextureSample.id = "texture_sample";
 // Not a property of PTextureSample: the graphs are saved with a copy of it, and loading them would overwrite the includes
@@ -68,6 +69,3 @@ PTextureSample.getCode = function (params) {
 
     return new ShaderCode(vertex, fragment, out_var);
 }
-
-
-

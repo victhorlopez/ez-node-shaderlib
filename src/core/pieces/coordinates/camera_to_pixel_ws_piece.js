@@ -1,8 +1,7 @@
+import { CodePiece } from '../../code_piece.js';
+import { ShaderCode } from '../../shader_code.js';
 
-require(CodePiece);
-declare(PCameraToPixelWS);
-
-var PCameraToPixelWS = {};
+export var PCameraToPixelWS = {};
 
 PCameraToPixelWS.id = "view_dir";
 PCameraToPixelWS.includes = {v_pos:1, u_eye: 1, camera_to_pixel_ws:1};

@@ -1,6 +1,6 @@
-require(CodePiece);
-declare(P2ParamFunc);
-
+import { CodePiece } from '../code_piece.js';
+import { ShaderCode } from '../shader_code.js';
+import { EZShaderLib } from '../shaderlib.js';
 
 // object representing glsl 2 param function
 function P2ParamFunc (type, name) {
@@ -66,4 +66,3 @@ EZShaderLib.CodeLib["min"] = new P2ParamFunc (undefined, "min");
 EZShaderLib.CodeLib["max"] = new P2ParamFunc (undefined, "max");
 EZShaderLib.CodeLib["step"] = new P2ParamFunc (undefined, "step");
 EZShaderLib.CodeLib["pow"] = new P2ParamFunc (undefined, "pow");
-

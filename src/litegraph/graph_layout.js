@@ -1,8 +1,10 @@
+import { LiteGraph } from './litegraph.js';
+import { ShaderGraph } from './shader_graph.js';
+
 /**
  * Places the nodes by themselves, in columns that end in Output. The nodes of a group stay in it: first each group is placed
  * inside, and then it is as if it was only one node.
  */
-(function(){
 
 var COLUMN_GAP = 60;
 var ROW_GAP = 30;
@@ -210,5 +212,3 @@ ShaderGraph.prototype.getArea = function(nodes)
     var box = getUnion(boxes);
     return [box.x, box.y, box.width, box.height];
 };
-
-})();

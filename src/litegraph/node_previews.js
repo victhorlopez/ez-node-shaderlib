@@ -1,10 +1,14 @@
+import { LGraphNode, LiteGraph } from './litegraph.js';
+import { CodePiece, EZShaderLib } from '../core/index.js';
+import { ShaderGraph } from './shader_graph.js';
+import { ShaderNode } from './shader_node.js';
+
 /**
  * Images of the value of each node, drawn inside of it. This file has the code of the shaders and the space in the nodes. The
  * page makes the images: it has to set graph.show_previews, and canvas.getPreviewImage(node) has to return the image, or null.
  *
  * All the nodes have one by default. node.flags.hide_preview, that is saved with the graph, says that a node does not want it.
  */
-(function(){
 
 // They have the same value everywhere, or show it already
 var WITHOUT_PREVIEW = {};
@@ -193,7 +197,7 @@ function generatePreview(graph, node, colors, slot)
     shader.is_animated = NEEDS_TIME.test(text);
 
     // an image is a color or data as in the material, or if it is not there, as what this node gives
-    var tools = Object.create(LGraphShader.prototype);
+    var tools = Object.create(LiteGraph.registered_node_types["core/Output"].prototype);
     tools.graph = graph;
     shader.samplers = tools.getSamplers(shader.uniforms || EZShaderLib.getUniforms(shader));
     var found = {};
@@ -259,5 +263,3 @@ ShaderGraph.prototype.generateOutputPreviews = function(target, requests)
     });
     return shaders;
 };
-
-})();

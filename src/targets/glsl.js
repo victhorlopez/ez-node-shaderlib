@@ -1,3 +1,8 @@
+import { CodePiece } from '../core/code_piece.js';
+import { ShaderConstructor } from '../core/shader_constructor.js';
+import { EZShaderLib } from '../core/shaderlib.js';
+import './glsl_helpers.js';
+
 // The variables of main that the function of a material may need, the rest are global
 var glsl_locals = {
     fragment: {normal:"vec3", view_dir:"vec3", light_dir:"vec3", half_dir:"vec3", depth:"float", TBN:"mat3", screen_pos:"vec2"},

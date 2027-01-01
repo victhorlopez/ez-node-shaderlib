@@ -1,3 +1,6 @@
+import { EZShaderLib, PPanner, PUVs } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 //UVS
 function LGraphPanner()
 {
@@ -71,4 +74,3 @@ LGraphPanner.prototype.onGetNullCode = function(slot, scope)
 }
 
 LiteGraph.registerShaderNodeType("math/"+LGraphPanner.title, LGraphPanner);
-

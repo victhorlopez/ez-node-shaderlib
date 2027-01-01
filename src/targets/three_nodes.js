@@ -1,9 +1,12 @@
+import { CodePiece } from '../core/code_piece.js';
+import { EZShaderLib } from '../core/shaderlib.js';
+import { exportTextures, getInstancesComment } from './webgl.js';
+
 // The node materials of three.js (MeshStandardNodeMaterial...), written in TSL, that is javascript. The graph only gives the
 // inputs of the material, and three.js does the lighting: so it works with the lights, shadows, fog and environment of any scene.
 //
 // The pieces write the same variables as in GLSL, one per line: "const mul_3 = mul(color_1, float_2);". Only functions are
 // used, because javascript has no operators for vectors.
-(function(){
 
 // Inputs of the Output node that each material uses
 var LIT = ["albedo", "normal", "emission", "alpha", "alpha clip", "vertex offset", "ao"];
@@ -707,5 +710,3 @@ EZShaderLib.targets["three-nodes"] = {
         };
     }
 };
-
-})();

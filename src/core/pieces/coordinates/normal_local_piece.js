@@ -1,8 +1,8 @@
-require(CodePiece);
-declare(PNormalLocal);
+import { CodePiece } from '../../code_piece.js';
+import { ShaderCode } from '../../shader_code.js';
 
 // The normal of the mesh in the space of the object, in both shaders. The vertex offset does not change it.
-var PNormalLocal = {};
+export var PNormalLocal = {};
 
 PNormalLocal.id = "normal_local";
 PNormalLocal.includes = {v_local_normal:1};

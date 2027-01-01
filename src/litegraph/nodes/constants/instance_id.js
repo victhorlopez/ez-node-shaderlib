@@ -1,3 +1,6 @@
+import { PInstanceID } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+
 function LGraphInstanceID()
 {
     this.addShaderOutput("id","float", {float:1});

@@ -1,3 +1,6 @@
+import { PFormula } from '../../core/index.js';
+import { LiteGraph } from '../helpers.js';
+
 /**
  * Registers a node that is a small calculation with several inputs, see PFormula. For only one input there is addFormulaNode.
  *
@@ -11,7 +14,7 @@
  *    uv_input     the input that has the texture coordinates of the mesh if nothing is connected
  *    write        gets the writer, the value of each input, the properties, and true in the vertex shader
  */
-function registerFormulaNode(type, settings)
+export function registerFormulaNode(type, settings)
 {
     var title = type.split("/")[1];
     var name = title.toLowerCase();

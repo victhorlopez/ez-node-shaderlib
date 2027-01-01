@@ -1,5 +1,5 @@
-
-require('1param_node');
+import { LiteGraph } from '../../helpers.js';
+import { LGraph1ParamNode } from '../1param_node.js';
 
 function LGraphFrac()
 {
@@ -21,4 +21,3 @@ LGraphFrac.desc = "Only the decimals";
 
 LiteGraph.extendClass(LGraphFrac,LGraph1ParamNode);
 LiteGraph.registerShaderNodeType("math/"+LGraphFrac.title, LGraphFrac);
-

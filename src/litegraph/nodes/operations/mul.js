@@ -1,5 +1,5 @@
-require('./operation');
-
+import { LiteGraph } from '../../helpers.js';
+import { LGraphOperation } from './operation.js';
 
 function LGraphMulOp()
 {
@@ -17,4 +17,3 @@ LGraphMulOp.desc = "A multiplied by B";
 //LGraphMulOp.prototype.constructor = LGraphMulOp;
 LiteGraph.extendClass(LGraphMulOp,LGraphOperation);
 LiteGraph.registerShaderNodeType("math/"+LGraphMulOp.title, LGraphMulOp);
-

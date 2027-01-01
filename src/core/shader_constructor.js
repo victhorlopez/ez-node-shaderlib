@@ -1,4 +1,7 @@
-var ShaderConstructor = {};
+import { ShaderCode } from './shader_code.js';
+import { EZShaderLib } from './shaderlib.js';
+
+export var ShaderConstructor = {};
 
 function sortMapByValue(map)
 {
@@ -335,5 +338,3 @@ ShaderConstructor.createFragmentCode = function (properties, albedo,normal,emiss
 
     return r;
 }
-
-

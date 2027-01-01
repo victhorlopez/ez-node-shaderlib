@@ -1,3 +1,8 @@
+import { LGraphNode } from '../../litegraph.js';
+import { CodePiece, EZShaderLib, ShaderConstructor } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
+import { ShaderNode } from '../../shader_node.js';
+
 /**
  * Created by vik on 21/01/2015.
  */

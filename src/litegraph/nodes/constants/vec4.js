@@ -1,3 +1,5 @@
+import { PConstant } from '../../../core/index.js';
+import { LiteGraph } from '../../helpers.js';
 
 //Constant
 function LGraphConstVec4()

@@ -6443,6 +6443,70 @@ addFunction("math/Random", "A different number for each copy of the mesh, or for
 addFunction("math/ColorOverflow", "For fire, lava and energy: multiply a color by more than 1 and this makes its brightest part white. Connect it to the emission", "a color, that can be more than 1", "a vec3",
     {limit_red: "from where the red goes to the other colors", limit_green: "the same for the green", limit_blue: "the same for the blue"});
 
+addFunction("math/Ceil", "Steps, like Floor but rounding up", ANY, "the integer over it");
+addFunction("math/Round", "Steps, where each one is around its integer", ANY, "the nearest integer");
+addFunction("math/Sign", "Only if a value is positive or negative. For a mask use Step, that gives 0 and 1", ANY, "-1, 0 or 1");
+addFunction("math/Sqrt", "Makes a value from 0 to 1 brighter, and its dark parts the most. It is the opposite of Pow with 2", ANY + ". It can't be negative", "the square root");
+addFunction("math/Log", "Makes very large values comparable with small ones. It is rarely needed for a material", ANY + ", over 0", "the natural logarithm, that is negative under 1");
+addFunction("math/Tan", "For angles. It has no limit near 1.57, so Sin is better for waves", "an angle in radians: " + ANY, "any number");
+
+addHelp("math/Cross", {use: "A direction at 90 degrees of other two, like the one that goes along the surface from its normal and the up vector",
+    inputs: [["A", "a vec3", true], ["B", "a vec3, in another direction than A", true]],
+    outputs: [["result", "a vec3, its length is not 1: use Normalize. Changing A and B turns it around"]]});
+addHelp("math/Atan2", {use: "The angle around a point, for rays, spirals and things that turn. Take 0.5 from the texture coordinates first, so the center is in the middle. With Remap from -3.1416..3.1416 to 0..1 it goes around once",
+    inputs: [["y", "a number. Without a link it is the property y"], ["x", "a number. Without a link it is the property x"]],
+    outputs: [["angle", "in radians, from -3.1416 to 3.1416"]], properties: {y: "value of y if nothing is connected to it", x: "value of x if nothing is connected to it"}});
+addHelp("math/NormalBlend", {use: "Small details over a large relief: joins two normals and keeps both. Mix would make them flatter",
+    inputs: [["A", "a normal, from HeightToNormal or a normal map. The one of the surface without a link"], ["B", "the other normal. The one of the surface without a link"],
+        ["surface", "the normal from which both are tilted. The one of the surface without a link, and it is almost never another one"]],
+    outputs: [["normal", "for the normal of Output"]]});
+
+//*********************************************************************************
+// Colors
+//*********************************************************************************
+
+addHelp("color/Desaturate", {use: "Takes the color out of an image or a pattern, for old and dusty things, or to color it again with a Gradient",
+    inputs: [["color", "a vec3 or a vec4", true], ["amount", "0 changes nothing and 1 is grey. Without a link it is the property amount"]],
+    outputs: [["color", "a vec3"]], properties: {amount: "the amount if nothing is connected"}});
+addHelp("color/Posterize", {use: "Flat levels of color, for a cartoon or a poster",
+    inputs: [["color", "a vec3 or a vec4, from 0 to 1", true]], outputs: [["color", "a vec3"]], properties: {steps: "how many levels each channel has"}});
+addHelp("color/RGBToHSL", {use: "To change only the hue, the saturation or the lightness of a color: take them with VecToComps, change one, join them with CompsToVec, and go back with HSLToRGB",
+    inputs: [["rgb", "a color, a vec3 or a vec4 from 0 to 1", true]], outputs: [["hsl", "a vec3 from 0 to 1: x is the hue, y the saturation and z the lightness"]]});
+addHelp("color/HSLToRGB", {use: "A color from its hue. With a number that changes in x it is a rainbow, and with Random each copy or tile has another hue",
+    inputs: [["hsl", "a vec3 from 0 to 1: x is the hue, y the saturation and z the lightness. 0.5 is the lightness with the purest color", true]], outputs: [["rgb", "a vec3"]]});
+
+//*********************************************************************************
+// More coordinates
+//*********************************************************************************
+
+var CENTER = {center_x: "horizontal position of the center, 0.5 is the middle", center_y: "vertical position of the center, 0.5 is the middle"};
+
+addHelp("coordinates/FrontFacing", {use: "A mask for the two sides of a surface, like a leaf or a cloth. Use `two_sided` in the scene, or the back is not drawn",
+    outputs: [["front", "1 in the front and 0 in the back"]]});
+addHelp("coordinates/ScreenPosition", {use: "Patterns that stay still in the image while the object moves, like the lines of a screen or a hologram. They do not follow the mesh",
+    outputs: [["position", "a vec2, from 0, 0 at the bottom left to 1, 1 at the top right of the image"]]});
+addHelp("coordinates/RotateUV", {use: "Turns an image or a pattern. Connect it to its coordinates. With Time multiplied in the angle it spins",
+    inputs: [["coordinate", "a vec2. The texture coordinates of the mesh without a link"], ["angle", "in degrees, counterclockwise. Without a link it is the property angle"]],
+    outputs: [["coordinate", "a vec2"]], properties: Object.assign({angle: "degrees if nothing is connected"}, CENTER)});
+addHelp("coordinates/Twirl", {use: "A whirlpool or a portal: turns an image or a pattern more when it is farther from the center. Connect it to its coordinates",
+    inputs: [["coordinate", "a vec2. The texture coordinates of the mesh without a link"], ["angle", "degrees that it turns at a distance of 1. Without a link it is the property angle"]],
+    outputs: [["coordinate", "a vec2"]], properties: Object.assign({angle: "degrees if nothing is connected"}, CENTER)});
+
+addHelp("texture/Triplanar", {use: "An image on any mesh without seams or stretched parts, for rocks, walls and terrains. It reads the image three times, so it is slower than TextureSample",
+    inputs: [["position", "a vec3 or a vec4. Without a link it is the position in the space of the property"]],
+    outputs: [["Texture", "not used, take Color or a channel"], ["Color", "a vec4. With `Normal map` it is the normal, ready for the one of Output"],
+        ["R", "red, or the value of a grey image"], ["G", "green"], ["B", "blue"], ["A", "alpha"]],
+    properties: {
+        name: "the image, one of the editor or one that the person dropped in the node",
+        texture_type: "`Color`, or `Normal map` for the images with normals",
+        normal_map_type: "not used here",
+        color_space: COLOR_SPACE,
+        space: "`Object` moves with the mesh. `World` stays still, so the images of several meshes match",
+        scale: "how many times the image is repeated in each unit. The meshes measure about 1",
+        sharpness: "how fast it goes from one side to the next one: 1 is very soft and 32 is a hard edge",
+        is_global: IS_GLOBAL, global_name: GLOBAL_NAME
+    }});
+
 //*********************************************************************************
 // Materials and tools
 //*********************************************************************************

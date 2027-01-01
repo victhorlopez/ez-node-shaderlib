@@ -28,6 +28,10 @@
  *   exportFile(shader, flags)      returns {name, content}, what is given to the user
  *   createPreview(code)            a shader that only shows a ShaderCode, a vec3, without light
  *
+ *   createLive(shader)             only for the targets that can do it: a copy of a shader for an editor, with the numbers of the nodes
+ *                                  as uniforms. They are in `values`, so a change of a number gives the same code with other values.
+ *                                  What is exported does not have them
+ *
  *   label                          name shown to people
  *   has_branches                   if `branch` writes the codes. If not, they have to be written before
  *   cubes_in_vertex                if cubemaps can be read in the vertex shader

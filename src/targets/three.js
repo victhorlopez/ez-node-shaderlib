@@ -25,6 +25,22 @@ EZShaderLib.targets.three = Object.assign({}, EZShaderLib.glsl, {
     sample2D: function(id, uv) { return "texture(" + id + ", " + uv + ")"; },
     sampleCube: function(id, dir) { return "texture(" + id + ", " + dir + ")"; },
 
+    // The uniform u_values has four of the `values` in each vector, the number of uniforms is limited
+    createLive: function(shader)
+    {
+        var values = [];
+        var codes = [shader.vertex_code, shader.fragment_code].map(function(code){
+            var start = code.indexOf("void main() {");
+            return [code.slice(0, start), EZShaderLib.replaceValues(code.slice(start), function(value){
+                var i = values.push(value) - 1;
+                return "u_values[" + Math.floor(i / 4) + "]." + "xyzw".charAt(i % 4);
+            })];
+        }).map(function(parts){
+            return parts.join(values.length ? "uniform vec4 u_values[" + Math.ceil(values.length / 4) + "];\n" : "");
+        });
+        return Object.assign({}, shader, {vertex_code: codes[0], fragment_code: codes[1], values: values});
+    },
+
     // Properties of the material for the rendering flags of the editor. The strings are names of constants of THREE.
     getMaterialSettings: function(flags)
     {

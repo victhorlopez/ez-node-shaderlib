@@ -84,6 +84,15 @@ EZShaderLib.toLinear = function(color)
     });
 };
 
+// Replaces the numbers that people choose, that are the ones written with three decimals or more: the rest are part of the code.
+// `replace` gets each one and returns what to write in its place.
+EZShaderLib.replaceValues = function(code, replace)
+{
+    return code.replace(/([(,=+\-*\/<>]\s*)(-?\d+\.\d{3,})(?![\w.])/g, function(text, before, number){
+        return before + replace(Number(number));
+    });
+};
+
 // The code is indexed by this hash and written in its order, so changing it changes the generated shaders
 function hashString(s)
 {

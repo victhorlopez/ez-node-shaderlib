@@ -374,6 +374,32 @@ EZShaderLib.targets["three-nodes"] = {
         return "vec4(" + EZShaderLib.toLinear(rgba).map(function(value){ return value.toFixed(5); }).join(",") + ")";
     },
 
+    // The material has the uniforms in live_values, in the order of `values`
+    createLive: function(shader)
+    {
+        var values = [];
+        var is_material = false; // before it there are only the functions of HELPERS
+        var lines = shader.material_code.split("\n").map(function(line){
+            is_material = is_material || /^const material = /.test(line);
+            if(!is_material || !/^\s*(const \w+|normal) = /.test(line))
+                return line;
+            if(/ = uniform\(/.test(line)) // it gets its value from the globals
+                return line.replace(/([(,]\s*)-?\d+(\.\d+)?(e-?\d+)?(?=[,)])/g, "$10");
+            return EZShaderLib.replaceValues(line, function(value){ return "live_" + (values.push(value) - 1); });
+        });
+        if(!values.length)
+            return Object.assign({}, shader, {material_code: lines.join("\n"), values: values});
+        var names = values.map(function(value, i){ return "live_" + i; });
+        lines.splice(lines.findIndex(function(line){ return /^const material = /.test(line); }) + 1, 0,
+            "const [" + names.join(", ") + "] = Array.from({ length: " + names.length + " }, () => uniform(0));",
+            "material.live_values = [" + names.join(", ") + "];");
+        return Object.assign({}, shader, {
+            material_code: lines.join("\n"),
+            imports: shader.imports.indexOf("uniform") == -1 ? shader.imports.concat("uniform") : shader.imports,
+            values: values
+        });
+    },
+
     createPreview: function(code) { return this.createShader("basic", {albedo: code}); },
 
     /**

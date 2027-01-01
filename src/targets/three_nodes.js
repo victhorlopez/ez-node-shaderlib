@@ -394,6 +394,75 @@ function addHelpers(code)
     return code;
 }
 
+// The images that a file needs, and the function that loads them
+function writeLoader(shader, textures_name, load_name)
+{
+    var textures = {};
+    shader.samplers.forEach(function(sampler){
+        textures[sampler.uniform] = {name: sampler.name, cube: !!sampler.cube, colorSpace: sampler.color ? "srgb" : ""};
+    });
+    return exportTextures(null, textures, textures_name) +
+        "// Loads the images with the settings that the material needs. If you load them in another way, set colorSpace too.\n" +
+        "export async function " + load_name + "(urls) {\n" +
+        "    const result = {};\n" +
+        "    await Promise.all(Object.entries(" + textures_name + ").map(async ([uniform, { cube, colorSpace }]) => {\n" +
+        "        if (!urls[uniform]) return;\n" +
+        "        const texture = await new (cube ? THREE.CubeTextureLoader : THREE.TextureLoader)().loadAsync(urls[uniform]);\n" +
+        "        texture.colorSpace = colorSpace;\n" +
+        "        if (!cube) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;\n" +
+        "        result[uniform] = texture;\n" +
+        "    }));\n" +
+        "    return result;\n" +
+        "}\n\n";
+}
+
+/**
+ * The file of a post-process. It only needs the pass and the camera of the person, so it works in any scene and next to other effects.
+ * options.name is the one of its functions, to have several in one page, and options.is_part leaves out the function with the whole pipeline
+ */
+function exportPostProcess(shader, options)
+{
+    var id = options.name || "PostProcess";
+    var names = {create: "create" + id, pipeline: "create" + id + "Pipeline", load: "load" + id + "Textures"};
+    var file = id == "PostProcess" ? "postprocess.js" : id + ".js";
+    var has_textures = shader.samplers.length > 0;
+    var has_pipeline = !options.is_part;
+    var pass = "pass(scene, camera" + (shader.reads_depth ? ", { samples: 0 }" : "") + ")";
+    var images = has_textures ? "textures" : "";
+    var urls = shader.samplers.map(function(sampler){ return sampler.uniform + ": " + (sampler.cube ? "[px, nx, py, ny, pz, nz]" : "'...'"); });
+    var imports = shader.imports.concat(has_pipeline && shader.imports.indexOf("pass") == -1 ? "pass" : []);
+    var content = "// Made with ez-shader-editor. A post-process for three.js (r188 or later): it changes the image of the whole scene, with any material.\n" +
+        "// It needs WebGPURenderer, that also works in browsers with only WebGL 2.\n" +
+        "//\n" +
+        "//   import { " + (has_pipeline ? names.pipeline : names.create) + (has_textures ? ", " + names.load : "") + " } from './" + file + "';\n" +
+        (has_textures ? "//   const textures = await " + names.load + "({ " + urls.join(", ") + " });\n" : "") +
+        (has_pipeline ?
+        "//   const pipeline = " + names.pipeline + "(renderer, scene, camera" + (has_textures ? ", { textures }" : "") + ");\n" +
+        "//   renderer.setAnimationLoop(() => pipeline.render()); // and not renderer.render(scene, camera)\n" +
+        "//\n" +
+        "// With a RenderPipeline of your own, and other effects before or after it:\n" : "") +
+        "//   const scenePass = " + pass + ";" + (shader.reads_depth ? " // it reads the depth, and not all the browsers can with more samples" : "") + "\n" +
+        "//   pipeline.outputNode = " + names.create + "(scenePass, camera" + (has_textures ? ", { textures }" : "") + ");\n" +
+        "//\n" +
+        "// `color` is the image that it changes, like another effect. Without it, it is the one of the scene. The colors are linear, and the tone\n" +
+        "// mapping of the renderer comes after it.\n" +
+        (has_pipeline || has_textures ? "import * as THREE from 'three/webgpu';\n" : "") +
+        "import { " + imports.join(", ") + " } from 'three/tsl';\n\n" +
+        (has_textures ? writeLoader(shader, id.charAt(0).toLowerCase() + id.slice(1) + "Textures", names.load) : "") +
+        (/^effect\.uniforms = /m.test(shader.material_code) ?
+        "// The values that can be changed later are in the uniforms of what it returns, like effect.uniforms.name.value = 1\n" : "") +
+        "export function " + names.create + "(scenePass, camera, { color = scenePass" + (has_textures ? ", textures = {}" : "") + " } = {}) {\n" +
+        shader.material_code.split("\n").concat("return effect;").map(function(line){ return "    " + line + "\n"; }).join("") +
+        "}\n" +
+        (has_pipeline ? "\n// scenePass.dispose() and dispose() free its memory\n" +
+        "export function " + names.pipeline + "(renderer, scene, camera" + (has_textures ? ", { textures } = {}" : "") + ") {\n" +
+        "    const scenePass = " + pass + ";\n" +
+        "    const pipeline = new THREE.RenderPipeline(renderer, " + names.create + "(scenePass, camera" + (images ? ", { textures }" : "") + "));\n" +
+        "    return Object.assign(pipeline, { scenePass });\n" +
+        "}\n" : "");
+    return {name: file, content: content, create: names.create, pipeline: has_pipeline ? names.pipeline : null, load: has_textures ? names.load : null};
+}
+
 EZShaderLib.targets["three-nodes"] = {
     label: "three.js",
     has_branches: false,
@@ -560,7 +629,7 @@ EZShaderLib.targets["three-nodes"] = {
     /**
      * Writes a function body that makes the node of a post-process
      * @param {ShaderCode} code the one of the color, without an output variable the image does not change
-     * @return {Object} the same as createShader, with is_postprocess
+     * @return {Object} the same as createShader, with is_postprocess and reads_depth
      */
     createPostProcess: function(code)
     {
@@ -597,6 +666,7 @@ EZShaderLib.targets["three-nodes"] = {
         var words = getWords(material_code);
         return {
             is_postprocess: true,
+            reads_depth: !!used.screenDistance, // then the pass can have only one sample for each pixel
             material_code: material_code,
             imports: IMPORTS.concat("convertToTexture", "reference", "screenSize").filter(function(name){ return words[name]; }),
             uniforms: found.samplers
@@ -758,8 +828,15 @@ EZShaderLib.targets["three-nodes"] = {
         };
     },
 
-    exportFile: function(shader, flags)
+    /**
+     * @param {Object} flags the rendering flags of the editor, only for a material
+     * @param {Object} options only for a post-process, see exportPostProcess
+     * @return {Object} name and content of the file, and for a post-process the names of its functions
+     */
+    exportFile: function(shader, flags, options)
     {
+        if(shader.is_postprocess)
+            return exportPostProcess(shader, options || {});
         var defaults = this.getMaterialSettings({});
         var settings = this.getMaterialSettings(flags);
         var code = shader.material_code.split("\n");
@@ -771,10 +848,6 @@ EZShaderLib.targets["three-nodes"] = {
         if(shader.globals && shader.globals.alpha_threshold && /\bu_alpha_threshold\b/.test(shader.material_code))
             code.push("material.uniforms.u_alpha_threshold.value = " + EZShaderLib.getGlobalValue(shader.globals.alpha_threshold) + ";");
 
-        var textures = {};
-        shader.samplers.forEach(function(sampler){
-            textures[sampler.uniform] = {name: sampler.name, cube: !!sampler.cube, colorSpace: sampler.color ? "srgb" : ""};
-        });
         var has_textures = shader.samplers.length > 0;
         var uses_transmission = /\.(transmission(Node)?|backdropNode) = /.test(shader.material_code);
         return {
@@ -797,19 +870,7 @@ EZShaderLib.targets["three-nodes"] = {
                 "import * as THREE from 'three/webgpu';\n" +
                 (shader.imports.length ? "import { " + shader.imports.join(", ") + " } from 'three/tsl';\n" : "") + "\n" +
                 (has_textures ?
-                exportTextures(null, textures) +
-                "// Loads the images with the settings that the material needs. If you load them in another way, set colorSpace too.\n" +
-                "export async function loadTextures(urls) {\n" +
-                "    const result = {};\n" +
-                "    await Promise.all(Object.entries(textures).map(async ([uniform, { cube, colorSpace }]) => {\n" +
-                "        if (!urls[uniform]) return;\n" +
-                "        const texture = await new (cube ? THREE.CubeTextureLoader : THREE.TextureLoader)().loadAsync(urls[uniform]);\n" +
-                "        texture.colorSpace = colorSpace;\n" +
-                "        if (!cube) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;\n" +
-                "        result[uniform] = texture;\n" +
-                "    }));\n" +
-                "    return result;\n" +
-                "}\n\n" : "") +
+                writeLoader(shader, "textures", "loadTextures") : "") +
                 (/^material\.uniforms = /m.test(shader.material_code) ?
                 "// The values that can be changed later are in material.uniforms, like material.uniforms.name.value = 1\n" : "") +
                 "export function createMaterial(" + (has_textures ? "textures = {}" : "") + ") {\n" +

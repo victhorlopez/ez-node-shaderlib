@@ -50,3 +50,28 @@ test('the numbers of the nodes are uniforms, and the ones of the functions are n
     assert.deepEqual(live.values, [0.25]);
     assert.match(live.material_code, /effect\.live_values = \[live_0\];$/);
 });
+
+// A module without its imports, and the names that it exports
+function read({ content }) {
+    const names = [...content.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map(([, name]) => name);
+    new Function(`${content.replace(/^import .*$/gm, '').replace(/^export /gm, '')}\nreturn [${names.join(', ')}];`)(); // it is valid
+    return names;
+}
+
+test('the file has a function for the pipeline of the person, and another with the whole one', () => {
+    const shader = { ...create(target.sceneDistanceAt('a', 'v_coord', 'camera'), 'vec3(a)'), samplers: [], globals: {} };
+    const file = target.exportFile(shader);
+    assert.equal(file.name, 'postprocess.js');
+    assert.deepEqual(read(file), ['createPostProcess', 'createPostProcessPipeline']);
+    assert.match(file.content, /^ {4}const scenePass = pass\(scene, camera, \{ samples: 0 \}\);$/m);
+    const color = { ...create(target.sceneColor('a', 'v_coord'), 'a'), samplers: [], globals: {} };
+    assert.match(target.exportFile(color).content, /^ {4}const scenePass = pass\(scene, camera\);$/m);
+});
+
+test('several files can be in the same page', () => {
+    const shader = { ...create(target.sceneColor('a', 'v_coord'), 'a'), samplers: [{ uniform: 'u_x_texture', name: 'x', color: true }], globals: {} };
+    const file = target.exportFile(shader, null, { name: 'RainEffect', is_part: true });
+    assert.equal(file.name, 'RainEffect.js');
+    assert.deepEqual(read(file), ['rainEffectTextures', 'loadRainEffectTextures', 'createRainEffect']);
+    assert.equal(file.pipeline, null);
+});

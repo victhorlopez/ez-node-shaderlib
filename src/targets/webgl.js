@@ -64,7 +64,7 @@ export function toTemplateLiteral(code)
     return "`" + code.replace(/[\\`]|\$\{/g, "\\$&") + "`";
 }
 
-export function exportTextures(shader, textures)
+export function exportTextures(shader, textures, name)
 {
     if(!textures){
         textures = {};
@@ -73,7 +73,7 @@ export function exportTextures(shader, textures)
         });
     }
     return "// Textures of the shader, by uniform. They are not included.\n" +
-        "export const textures = " + JSON.stringify(textures, null, 4) + ";\n\n";
+        "export const " + (name || "textures") + " = " + JSON.stringify(textures, null, 4) + ";\n\n";
 }
 
 // How to draw the copies of the mesh, for the files of three.js

@@ -6,6 +6,7 @@ import './material_expansion.js';
 import './graph_layout.js';
 import './link_chips.js';
 import './node_help.js';
+import './node_types.js';
 
 export { ShaderNode } from './shader_node.js';
 export { ShaderGraph } from './shader_graph.js';

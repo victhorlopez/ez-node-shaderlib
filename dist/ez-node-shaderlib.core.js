@@ -1675,13 +1675,13 @@ PPanner.prototype.getCode = function ( params) {
 
 /**
  * Pieces of the nodes that calculate a pattern. `method` is the method of the target that writes it, and `helper` the
- * function that it calls, if any.
+ * function that it calls, if any, or a list of them if it needs others.
  */
 function PProcedural(id, method, helper, includes)
 {
     this.id = id;
     this.getBodyCode = function(args){ return EZShaderLib.target[method].apply(EZShaderLib.target, args); };
-    this.getHelperCode = function(){ return helper ? EZShaderLib.target.helper(helper) : ""; };
+    this.getHelperCode = function(){ return [].concat(helper || []).map(function(name){ return EZShaderLib.target.helper(name); }); };
     this.getIncludes = function(){ return includes || {}; };
 }
 
@@ -1694,9 +1694,10 @@ PProcedural.prototype.getCode = function (params) {
     var code = is_vertex ? vertex : fragment;
     code.setBody(this.getBodyCode([params.out_var].concat(params.args, is_vertex)));
     code.setIncludesFromMap(this.getIncludes());
-    var helper = this.getHelperCode();
-    if(helper)
-        code.addHeaderLine(helper);
+    this.getHelperCode().forEach(function(helper){
+        if(helper)
+            code.addHeaderLine(helper);
+    });
     return new ShaderCode(vertex, fragment, params.out_var);
 }
 
@@ -1972,6 +1973,23 @@ PTime.getCode = function (params) {
 
 // Functions that some nodes call, for every dialect of GLSL. The ones of three_nodes.js do the same, so the patterns do not
 // change with the target: a change here has to be done there too.
+function getFoldedNoise(name, value, result)
+{
+    return "float " + name + "(vec3 p, float octaves) {\n" +
+        "      float sum = 0.0;\n" +
+        "      float total = 0.0;\n" +
+        "      float amplitude = 1.0;\n" +
+        "      for (int i = 0; i < 6; i++) {\n" +
+        "            if (float(i) >= octaves) break;\n" +
+        "            sum += amplitude * " + value + ";\n" +
+        "            total += amplitude;\n" +
+        "            amplitude *= 0.5;\n" +
+        "            p = p * 2.0 + 17.3;\n" +
+        "      }\n" +
+        "      return " + result + ";\n" +
+        "}\n";
+}
+
 EZShaderLib.glsl_helpers = {
 
     // Sum of `octaves` of gradient noise, in 0..1
@@ -2007,6 +2025,12 @@ EZShaderLib.glsl_helpers = {
         "      }\n" +
         "      return clamp(0.5 + 0.9 * sum / total, 0.0, 1.0);\n" +
         "}\n",
+
+    // The same with the noise folded where it is 0: bright ridges, like the ones of mountains. They need fractalNoise before
+    ridgedNoise: getFoldedNoise("ridgedNoise", "pow(1.0 - min(abs(gradientNoise(p)) * 2.5, 1.0), 2.0)", "sum / total"),
+
+    // and the opposite: round clouds with dark creases
+    turbulentNoise: getFoldedNoise("turbulentNoise", "abs(gradientNoise(p))", "clamp(2.2 * sum / total, 0.0, 1.0)"),
 
     // x: distance to the nearest point, y: distance to the edge of the cell, z: random number of the cell
     voronoi: "vec3 voronoiHash(vec2 cell) {\n" +
@@ -2096,7 +2120,8 @@ var glsl_locals = {
  *   fresnel(name, normal, exp)
  *   panner(type, name, uv, dx, dy, time)
  *   reflectedVector()              declares reflected_vector
- *   noise(name, uv, scale, octaves, time, type)    declares a float in 0..1. type is the one of uv, vec2 or vec3
+ *   noise(name, uv, scale, octaves, time, type, func)    declares a float in 0..1. type is the one of uv, vec2 or vec3, and func
+ *                                  the helper that it calls: fractalNoise if there is none, ridgedNoise or turbulentNoise
  *   voronoi(name, uv, scale, time, jitter, type)   declares a vec3: distance to the point, distance to the edge, random number
  *   heightToNormal(name, height, next_x, next_y, strength, is_vertex)     declares a normal in world space. The next ones are the
  *                                  height in the next pixels, or null. There are no derivatives in the vertex shader, so it is
@@ -2199,11 +2224,12 @@ EZShaderLib.glsl = {
             "      " + name + ".y += " + dy + " * " + time + ";\n";
     },
 
-    noise: function(name, uv, scale, octaves, time, type)
+    noise: function(name, uv, scale, octaves, time, type, func)
     {
+        func = func || "fractalNoise";
         if(type == "vec3")
-            return this.declare("float", name, "fractalNoise(" + uv + " * " + scale + " + vec3(0.0, 0.0, " + time + "), " + octaves + ")");
-        return this.declare("float", name, "fractalNoise(vec3(" + uv + " * " + scale + ", " + time + "), " + octaves + ")");
+            return this.declare("float", name, func + "(" + uv + " * " + scale + " + vec3(0.0, 0.0, " + time + "), " + octaves + ")");
+        return this.declare("float", name, func + "(vec3(" + uv + " * " + scale + ", " + time + "), " + octaves + ")");
     },
 
     voronoi: function(name, uv, scale, time, jitter, type)
@@ -2490,7 +2516,7 @@ var COLORS = ["albedo", "emission", "sheen", "subsurface color"];
 var FUNCTIONS = ["float", "vec2", "vec3", "vec4", "texture", "cubeTexture", "add", "sub", "mul", "div", "length", "exp", "exp2",
     "sin", "normalize", "cos", "tan", "asin", "acos", "atan", "abs", "sign", "floor", "ceil", "fract", "distance", "dot", "cross",
     "reflect", "mod", "min", "max", "step", "pow", "refract", "mix", "smoothstep", "clamp", "negate", "select", "greaterThan", "lessThan",
-    "dFdx", "dFdy", "fwidth", "fractalNoise", "voronoi", "voronoi3", "sceneDistance",
+    "dFdx", "dFdy", "fwidth", "fractalNoise", "ridgedNoise", "turbulentNoise", "voronoi", "voronoi3", "sceneDistance",
     "sceneCameraDistance", "sceneLinearDepth", "sqrt", "log", "frontFacing", "negateOnBackSide", "transformDirection", "modelWorldMatrix"];
 
 // Values of the materials of three.js for the inputs that are not connected, the others are 1
@@ -2500,6 +2526,20 @@ var DEFAULTS = {"emission": 0, "vertex offset": 0, "metalness": 0, "refraction":
 
 // Functions that are not in three.js, they are only written if they are used. The same as the ones of glsl_helpers.js, so the
 // patterns do not change with the target.
+var getFoldedNoise = function(name, value, result){
+    return [
+        "const " + name + " = (p, octaves) => {",
+        "    let sum = float(0.0), total = 0, amplitude = 1;",
+        "    for (let i = 0; i < octaves; i++) {",
+        "        sum = sum.add(" + value + ".mul(amplitude));",
+        "        total += amplitude;",
+        "        amplitude *= 0.5;",
+        "        p = p.mul(2.0).add(17.3);",
+        "    }",
+        "    return " + result + ";",
+        "};"
+    ];
+};
 var HELPERS = {
     sceneDistance: [
         "// from the surface to what is behind it, in the direction of the camera",
@@ -2538,6 +2578,8 @@ var HELPERS = {
         "    return clamp(sum.mul(0.9 / total).add(0.5), 0.0, 1.0);",
         "};"
     ],
+    ridgedNoise: getFoldedNoise("ridgedNoise", "pow(sub(1.0, min(abs(gradientNoise(p)).mul(2.5), 1.0)), 2.0)", "sum.div(total)"),
+    turbulentNoise: getFoldedNoise("turbulentNoise", "abs(gradientNoise(p))", "clamp(sum.mul(2.2 / total), 0.0, 1.0)"),
     voronoi: [
         "const voronoiHash = Fn(([cell]) => {",
         "    const p = fract(cell.xyx.mul(vec3(0.1031, 0.1030, 0.0973))).toVar();",
@@ -2823,11 +2865,12 @@ EZShaderLib.targets["three-nodes"] = {
     {
         return this.declare(type, name, "add(" + uv + ",mul(vec2(" + dx + "," + dy + ")," + time + "))");
     },
-    noise: function(name, uv, scale, octaves, time, type)
+    noise: function(name, uv, scale, octaves, time, type, func)
     {
+        func = func || "fractalNoise";
         if(type == "vec3")
-            return this.declare("float", name, "fractalNoise(add(mul(" + uv + "," + scale + "),vec3(0.0,0.0," + time + "))," + octaves + ")");
-        return this.declare("float", name, "fractalNoise(vec3(mul(" + uv + "," + scale + ")," + time + ")," + octaves + ")");
+            return this.declare("float", name, func + "(add(mul(" + uv + "," + scale + "),vec3(0.0,0.0," + time + "))," + octaves + ")");
+        return this.declare("float", name, func + "(vec3(mul(" + uv + "," + scale + ")," + time + ")," + octaves + ")");
     },
     voronoi: function(name, uv, scale, time, jitter, type)
     {
@@ -3012,6 +3055,8 @@ EZShaderLib.targets["three-nodes"] = {
         if((used.sceneDistance || used.sceneCameraDistance || used.sceneLinearDepth) && !vars.refraction && !vars.transmission)
             code.push("material.backdropNode = vec3(0.0); // only to draw it after what is behind",
                 "material.backdropAlphaNode = float(0.0);");
+        if(used.ridgedNoise || used.turbulentNoise)
+            used.fractalNoise = true; // they use its gradientNoise
         Object.keys(HELPERS).reverse().forEach(function(name){
             if(used[name])
                 code = HELPERS[name].concat(code);

@@ -25,17 +25,27 @@ function updatePatternInput()
     this.inputs[0].types = pattern_coordinates;
 }
 
+// What each kind calls in the shader. All of them are sums of the noise of fractalNoise
+var noise_kinds = {
+    Smooth: new PProcedural("noise", "noise", "fractalNoise"),
+    Ridged: new PProcedural("ridged", "noise", ["fractalNoise", "ridgedNoise"]),
+    Turbulence: new PProcedural("turbulence", "noise", ["fractalNoise", "turbulentNoise"])
+};
+var noise_functions = {Smooth: "fractalNoise", Ridged: "ridgedNoise", Turbulence: "turbulentNoise"};
+
 function LGraphNoise()
 {
     this.addShaderOutput("result","float", {float:1});
     this.addShaderInput("coordinate","vec2", pattern_coordinates);
     this.addShaderInput("time","float", {float:1});
     this.properties = { Scale:5.0,
-                        Octaves:3 };
+                        Octaves:3,
+                        Type:"Smooth" };
     this.options = {    Scale:{step:0.1},
-                        Octaves:{min:1, max:6, step:1}
+                        Octaves:{min:1, max:6, step:1},
+                        Type:{multichoice:Object.keys(noise_kinds)}
     };
-    this.shader_piece = new PProcedural("noise", "noise", "fractalNoise");
+    this.shader_piece = noise_kinds.Smooth;
 }
 
 LGraphNoise.title = "Noise";
@@ -48,9 +58,10 @@ LGraphNoise.prototype.processInputCode = function(scope)
 {
     var inputs = getPatternInputs(this, scope);
     var octaves = Math.min(6, Math.max(1, Math.round(this.properties.Octaves)));
-    var code = this.codes[0] = this.shader_piece.getCode({
+    var type = noise_kinds.hasOwnProperty(this.properties.Type) ? this.properties.Type : "Smooth";
+    var code = this.codes[0] = noise_kinds[type].getCode({
         out_var:this.getVarName("noise"),
-        args:[inputs.coordinate, Number(this.properties.Scale).toFixed(3), octaves.toFixed(1), inputs.time, inputs.type],
+        args:[inputs.coordinate, Number(this.properties.Scale).toFixed(3), octaves.toFixed(1), inputs.time, inputs.type, noise_functions[type]],
         scope:scope,
         order:this.order
     });

@@ -125,6 +125,7 @@ const bundles = [
             'src/litegraph/nodes/procedural/gradient.js',
             'src/litegraph/nodes/procedural/noise.js',
             'src/litegraph/nodes/procedural/voronoi.js',
+            'src/litegraph/nodes/procedural/patterns.js',
             'src/litegraph/nodes/procedural/height_to_normal.js',
             'src/litegraph/nodes/materials/convert.js',
             'src/litegraph/nodes/materials/call.js',

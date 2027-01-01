@@ -50,3 +50,16 @@ ShaderGraph.prototype.checkKind = function()
     if(node)
         throw new Error(node.type.split("/").pop() + " only works in a " + (kind == "postprocess" ? "material" : "post-process"));
 };
+
+/**
+ * Each target has its own effects. What it can not write is an error, an image without it would seem to be right
+ * @method checkEffects
+ * @param {Object} target one of EZShaderLib.targets
+ */
+ShaderGraph.prototype.checkEffects = function(target)
+{
+    var effects = target.screen_effects || [];
+    var node = this.getShaderNodes().filter(function(node){ return node.screen_effect && effects.indexOf(node.screen_effect) == -1; })[0];
+    if(node)
+        throw new Error(node.type.split("/").pop() + " does not work in " + target.label);
+};

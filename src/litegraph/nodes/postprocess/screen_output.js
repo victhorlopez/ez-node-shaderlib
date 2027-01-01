@@ -32,6 +32,7 @@ LGraphScreenOutput.prototype.generateShader = function(target)
     if(!target.createPostProcess)
         throw new Error("A post-process only works with node materials");
     this.graph.checkKind();
+    this.graph.checkEffects(target);
     var expanded = this.graph.expandMaterials(target);
     if(expanded)
         return expanded.getOutputNode().generateShader(target);

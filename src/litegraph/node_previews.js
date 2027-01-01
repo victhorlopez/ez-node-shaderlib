@@ -24,7 +24,7 @@ var ICON = 12;
 var NEEDS_MESH = /\b(v_pos|v_local_pos|v_local_normal|view_dir|half_dir|normal|pixel_normal_ws|reflected_vector|TBN|depth)\b/;
 var NEEDS_SURFACE = /\bsceneDistance\b/;
 var NEEDS_SCENE = /\b(sceneDistance|sceneCameraDistance|sceneLinearDepth)\b/;
-var NEEDS_IMAGE = /\b(screenColor|screenPixels|screenDistance|screenLinearDepth)\b/;
+var NEEDS_IMAGE = /\b(screenColor|screenPixels|screenDistance|screenLinearDepth|screenBlur|screenGlow|screenOcclusion|screenFocus|screenFXAA|screenSMAA|input)\b/;
 var NEEDS_TIME = /\b(u_time|u_frame_time)\b/;
 
 //*********************************************************************************

@@ -346,8 +346,93 @@ var SCREEN_FUNCTIONS = {
         "    return getViewPosition(point, depth.sample(point).x, projection_inverse).z.negate();",
         "};"
     ],
-    screenLinearDepth: ["const screenLinearDepth = (p) => screenDistance(p).sub(near).div(far.sub(near));"]
+    screenLinearDepth: ["const screenLinearDepth = (p) => screenDistance(p).sub(near).div(far.sub(near));"],
+
+    // The effects of three.js draw in images of their own, that have to be disposed later: they are in `passes`
+    keepPass: ["const passes = []; // what the effects draw in images of their own, effect.dispose() frees them", "const keepPass = (pass) => { passes.push(pass); return pass; };"],
+    getImage: [
+        "// what an effect reads, a texture: what is not one yet is drawn before",
+        "const getImage = (color) => (color === input ? input : keepPass(rtt(color)));"
+    ],
+    screenBlur: ["const screenBlur = (color, spread, sigma, resolutionScale) =>",
+        "    keepPass(gaussianBlur(getImage(color), spread, sigma, { resolutionScale }));"],
+    screenGlow: ["const screenGlow = (color, strength, radius, threshold) => keepPass(bloom(color, strength, radius, threshold)).rgb;"],
+    screenOcclusion: [
+        "const screenOcclusion = (strength, radius) => {",
+        "    const occlusion = keepPass(ao(depth, null, camera));",
+        "    occlusion.scale = float(strength);",
+        "    occlusion.radius = float(radius);",
+        "    return keepPass(denoise(occlusion.getTextureNode(), { depth, camera })).r; // without the grain",
+        "};"
+    ],
+    screenFocus: ["const screenFocus = (color, distance, range, blur) =>",
+        "    keepPass(dof(getImage(color), screenDistance(v_coord).negate(), distance, range, blur));"],
+    getEdges: [
+        "// the edges are found in the colors as they are seen, and not in the linear ones",
+        "const getEdges = (color) => keepPass(rtt(vec4(sRGBTransferOETF(max(color.rgb, 0.0)), color.a)));",
+        "const fromEdges = (color) => vec4(sRGBTransferEOTF(color.rgb), color.a);"
+    ],
+    screenFXAA: ["const screenFXAA = (color) => fromEdges(vec4(fxaa(getEdges(color))));"],
+    screenSMAA: ["const screenSMAA = (color) => fromEdges(vec4(keepPass(smaa(getEdges(color)))));"]
 };
+// What each one needs, before it
+var SCREEN_NEEDS = {
+    screenLinearDepth: ["screenDistance"],
+    getImage: ["keepPass"],
+    screenBlur: ["getImage"],
+    screenGlow: ["keepPass"],
+    screenOcclusion: ["keepPass", "depth"],
+    screenFocus: ["getImage", "screenDistance"],
+    getEdges: ["keepPass"],
+    screenFXAA: ["getEdges"],
+    screenSMAA: ["getEdges"]
+};
+// The effects that three.js has apart
+var ADDONS = {
+    gaussianBlur: "three/addons/tsl/display/GaussianBlurNode.js",
+    bloom: "three/addons/tsl/display/BloomNode.js",
+    ao: "three/addons/tsl/display/GTAONode.js",
+    denoise: "three/addons/tsl/display/DenoiseNode.js",
+    dof: "three/addons/tsl/display/DepthOfFieldNode.js",
+    fxaa: "three/addons/tsl/display/FXAANode.js",
+    smaa: "three/addons/tsl/display/SMAANode.js"
+};
+var TONE_MAPPINGS = {"ACES Filmic": "acesFilmicToneMapping", AgX: "agxToneMapping", Neutral: "neutralToneMapping", Reinhard: "reinhardToneMapping",
+    None: "linearToneMapping"};
+var SCREEN_NAMES = Object.keys(SCREEN_FUNCTIONS).filter(function(name){ return /^screen/.test(name); })
+    .concat(Object.keys(TONE_MAPPINGS).map(function(mode){ return TONE_MAPPINGS[mode]; }), "input");
+
+// The nodes of these effects, as lines of code. `color` is a vec4, and `type` is vec4 for all of them
+var SCREEN_EFFECTS = {
+    // The size is the standard deviation. The blur of three.js reads more pixels for the larger ones, so they are drawn in a smaller image.
+    // What is left to the exact size is a distance between those pixels, that can change without another shader.
+    blur: function(target, name, color, settings){
+        var scale = settings.size > 16 ? 0.25 : settings.size > 8 ? 0.5 : 1;
+        var size = settings.size * scale;
+        var sigma = Math.max(0, Math.ceil((3 * size - 3) / 2));
+        return target.declare("vec4", name, "screenBlur(" + [color, getNumber(size / (1 + 2 * sigma / 3)), sigma, scale].join(",") + ")");
+    },
+    bloom: function(target, name, color, settings){
+        return target.declare("vec3", name + "_x", "screenGlow(" + [color, getNumber(settings.strength), getNumber(settings.radius), getNumber(settings.threshold)].join(",") + ")") +
+            target.declare("vec4", name, "vec4(add(" + color + ".xyz," + name + "_x)," + color + ".w)");
+    },
+    occlusion: function(target, name, color, settings){
+        return target.declare("float", name + "_x", "screenOcclusion(" + getNumber(settings.strength) + "," + getNumber(settings.radius) + ")") +
+            target.declare("vec4", name, "vec4(mul(" + color + ".xyz," + name + "_x)," + color + ".w)");
+    },
+    focus: function(target, name, color, settings){
+        return target.declare("vec4", name, "screenFocus(" + [color, getNumber(settings.distance), getNumber(settings.range), getNumber(settings.blur)].join(",") + ")");
+    },
+    tone: function(target, name, color, settings){
+        return target.declare("vec4", name, "vec4(" + TONE_MAPPINGS[settings.mode] + "(" + color + ".xyz," + getNumber(settings.exposure) + ")," + color + ".w)");
+    },
+    antialiasing: function(target, name, color, settings){ return target.declare("vec4", name, "screen" + settings.mode + "(" + color + ")"); }
+};
+
+function getNumber(value)
+{
+    return value.toFixed(5);
+}
 var MESH_VARIABLES = /^(v_pos|v_local_pos|v_instance|v_local_normal|view_dir|depth|normal|TBN|pixel_normal_ws|reflected_vector|negateOnBackSide|modelWorldMatrix|frontFacing|sceneDistance|sceneCameraDistance|sceneLinearDepth) does not exist/;
 
 // What the headers of some pieces declare: samplers {name: glsl type}, and uniforms [[name, value in javascript]]
@@ -430,7 +515,9 @@ function exportPostProcess(shader, options)
     var pass = "pass(scene, camera" + (shader.reads_depth ? ", { samples: 0 }" : "") + ")";
     var images = has_textures ? "textures" : "";
     var urls = shader.samplers.map(function(sampler){ return sampler.uniform + ": " + (sampler.cube ? "[px, nx, py, ny, pz, nz]" : "'...'"); });
-    var imports = shader.imports.concat(has_pipeline && shader.imports.indexOf("pass") == -1 ? "pass" : []);
+    var imports = shader.imports.concat(has_pipeline ? "pass" : [], has_pipeline && shader.maps_tones ? "renderOutput" : []);
+    var has_passes = /^effect\.dispose = /m.test(shader.material_code);
+    var create = names.create + "(scenePass, camera" + (images ? ", { textures }" : "") + ")";
     var content = "// Made with ez-shader-editor. A post-process for three.js (r188 or later): it changes the image of the whole scene, with any material.\n" +
         "// It needs WebGPURenderer, that also works in browsers with only WebGL 2.\n" +
         "//\n" +
@@ -442,23 +529,29 @@ function exportPostProcess(shader, options)
         "//\n" +
         "// With a RenderPipeline of your own, and other effects before or after it:\n" : "") +
         "//   const scenePass = " + pass + ";" + (shader.reads_depth ? " // it reads the depth, and not all the browsers can with more samples" : "") + "\n" +
-        "//   pipeline.outputNode = " + names.create + "(scenePass, camera" + (has_textures ? ", { textures }" : "") + ");\n" +
+        "//   pipeline.outputNode = " + create + ";\n" +
         "//\n" +
-        "// `color` is the image that it changes, like another effect. Without it, it is the one of the scene. The colors are linear, and the tone\n" +
-        "// mapping of the renderer comes after it.\n" +
+        "// `color` is the image that it changes, like another effect. Without it, it is the one of the scene. The colors are linear, and " + (shader.maps_tones ? "they already\n" +
+        "// have tone mapping, so the renderer must not add its own: renderer.toneMapping = THREE.NoToneMapping\n" : "the tone\n" +
+        "// mapping of the renderer comes after it.\n") +
+        (has_passes ? "// dispose() of what it returns frees the memory of its images.\n" : "") +
         (has_pipeline || has_textures ? "import * as THREE from 'three/webgpu';\n" : "") +
-        "import { " + imports.join(", ") + " } from 'three/tsl';\n\n" +
+        "import { " + imports.join(", ") + " } from 'three/tsl';\n" +
+        Object.keys(shader.addons).map(function(name){ return "import { " + name + " } from '" + shader.addons[name] + "';\n"; }).join("") + "\n" +
         (has_textures ? writeLoader(shader, id.charAt(0).toLowerCase() + id.slice(1) + "Textures", names.load) : "") +
         (/^effect\.uniforms = /m.test(shader.material_code) ?
         "// The values that can be changed later are in the uniforms of what it returns, like effect.uniforms.name.value = 1\n" : "") +
         "export function " + names.create + "(scenePass, camera, { color = scenePass" + (has_textures ? ", textures = {}" : "") + " } = {}) {\n" +
         shader.material_code.split("\n").concat("return effect;").map(function(line){ return "    " + line + "\n"; }).join("") +
         "}\n" +
-        (has_pipeline ? "\n// scenePass.dispose() and dispose() free its memory\n" +
+        (has_pipeline ? "\n// scenePass.dispose(), " + (has_passes ? "effect.dispose() " : "") + "and dispose() free its memory\n" +
         "export function " + names.pipeline + "(renderer, scene, camera" + (has_textures ? ", { textures } = {}" : "") + ") {\n" +
         "    const scenePass = " + pass + ";\n" +
-        "    const pipeline = new THREE.RenderPipeline(renderer, " + names.create + "(scenePass, camera" + (images ? ", { textures }" : "") + "));\n" +
-        "    return Object.assign(pipeline, { scenePass });\n" +
+        "    const effect = " + create + ";\n" +
+        "    const pipeline = new THREE.RenderPipeline(renderer, effect);\n" +
+        (shader.maps_tones ? "    pipeline.outputColorTransform = false; // it has its own tone mapping, and the one of the renderer would be added to it\n" +
+        "    pipeline.outputNode = renderOutput(effect, THREE.NoToneMapping, renderer.outputColorSpace);\n" : "") +
+        "    return Object.assign(pipeline, { scenePass, effect });\n" +
         "}\n" : "");
     return {name: file, content: content, create: names.create, pipeline: has_pipeline ? names.pipeline : null, load: has_textures ? names.load : null};
 }
@@ -580,6 +673,8 @@ EZShaderLib.targets["three-nodes"] = {
         return this.declare("vec2", name, "screenPixels()") + this.declare("vec2", name + "_x", "div(vec2(1.0,1.0)," + name + ")") +
             this.declare("float", name + "_y", "div(" + name + ".x," + name + ".y)");
     },
+    screen_effects: Object.keys(SCREEN_EFFECTS),
+    screenEffect: function(name, effect, color, settings) { return SCREEN_EFFECTS[effect](this, name, color || "input", settings); },
     sceneDistanceAt: function(name, uv, mode) { return this.declare("float", name, (mode == "linear" ? "screenLinearDepth(" : "screenDistance(") + uv + ")"); },
     frontFacing: function(name, is_vertex) { return this.declare("float", name, is_vertex ? "1.0" : "select(frontFacing,1.0,0.0)"); },
     worldNormal: function(normal, is_vertex)
@@ -629,7 +724,8 @@ EZShaderLib.targets["three-nodes"] = {
     /**
      * Writes a function body that makes the node of a post-process
      * @param {ShaderCode} code the one of the color, without an output variable the image does not change
-     * @return {Object} the same as createShader, with is_postprocess and reads_depth
+     * @return {Object} the same as createShader, with is_postprocess, reads_depth, maps_tones if it has its own tone mapping, and addons,
+     *                  the files of three.js of some of the imports: {name: path}
      */
     createPostProcess: function(code)
     {
@@ -641,34 +737,51 @@ EZShaderLib.targets["three-nodes"] = {
         var lines = getLines(fragment);
         var stage = writeStage(SCREEN_VARIABLES, functions, lines, [color]);
         try {
-            var names = checkCode(lines, checkFunctions(functions, Object.keys(found.samplers).concat(found.declared, stage.names, Object.keys(SCREEN_FUNCTIONS), "input")));
+            var names = checkCode(lines, checkFunctions(functions, Object.keys(found.samplers).concat(found.declared, stage.names, SCREEN_NAMES)));
             checkExpression(color, names);
         } catch(error) {
             throw MESH_VARIABLES.test(error.message) ? new Error("A post-process has no mesh, so it can not use its position or its normals") : error;
         }
 
         var used = getWords(stage.code.join("\n"));
-        used.screenDistance = used.screenDistance || used.screenLinearDepth;
+        Object.keys(SCREEN_FUNCTIONS).reverse().forEach(function(name){ // the last ones use the others
+            if(used[name])
+                (SCREEN_NEEDS[name] || []).forEach(function(other){ used[other] = true; });
+        });
         var before = ["const input = convertToTexture(color);"];
+        var reads_depth = !!(used.screenDistance || used.depth);
+        if(reads_depth)
+            before.push("const depth = scenePass.getTextureNode('depth');");
         if(used.screenDistance)
-            before.push("const depth = scenePass.getTextureNode('depth');", "const projection_inverse = uniform(camera.projectionMatrixInverse);");
+            before.push("const projection_inverse = uniform(camera.projectionMatrixInverse);");
         if(used.screenLinearDepth)
             before.push("const near = reference('near', 'float', camera);", "const far = reference('far', 'float', camera);");
-        Object.keys(SCREEN_FUNCTIONS).forEach(function(name){
-            if(used[name])
-                before = before.concat(SCREEN_FUNCTIONS[name]);
-        });
+        var functions_code = Object.keys(SCREEN_FUNCTIONS).reduce(function(result, name){ return used[name] ? result.concat(SCREEN_FUNCTIONS[name]) : result; }, []);
+        // v_coord is also in the functions of some effects
+        var screen = writeStage(SCREEN_VARIABLES, [], functions_code, []).names.filter(function(name){ return stage.names.indexOf(name) == -1; });
+        before = SCREEN_VARIABLES.filter(function(variable){ return screen.indexOf(variable[0]) != -1; })
+            .reduce(function(result, variable){ return result.concat(variable[2]); }, before).concat(functions_code);
 
         var result = before.concat(declareUniforms(found.samplers, found.uniforms), stage.code, "const effect = vec4(" + color + ", input.a);");
         if(found.uniforms.length)
             result.push("effect.uniforms = { " + found.uniforms.map(function(uniform){ return uniform[0]; }).join(", ") + " };");
+        if(used.keepPass)
+            result.push("effect.dispose = () => passes.forEach((pass) => pass.dispose());");
         var material_code = addHelpers(result).join("\n");
         var words = getWords(material_code);
+        var addons = {};
+        Object.keys(ADDONS).forEach(function(name){
+            if(words[name])
+                addons[name] = ADDONS[name];
+        });
         return {
             is_postprocess: true,
-            reads_depth: !!used.screenDistance, // then the pass can have only one sample for each pixel
+            maps_tones: Object.keys(TONE_MAPPINGS).some(function(mode){ return !!words[TONE_MAPPINGS[mode]]; }),
+            addons: addons,
+            reads_depth: reads_depth, // then the pass can have only one sample for each pixel
             material_code: material_code,
-            imports: IMPORTS.concat("convertToTexture", "reference", "screenSize").filter(function(name){ return words[name]; }),
+            imports: IMPORTS.concat("convertToTexture", "reference", "screenSize", "rtt", "sRGBTransferOETF", "sRGBTransferEOTF", Object.keys(TONE_MAPPINGS).map(function(mode){ return TONE_MAPPINGS[mode]; }))
+                .filter(function(name){ return words[name]; }),
             uniforms: found.samplers
         };
     },
@@ -678,12 +791,15 @@ EZShaderLib.targets["three-nodes"] = {
      * @param {Object} scenePass pass(scene, camera) of three.js, for the depth
      * @param {Object} camera the one of the pass
      * @param {Object} color the node of the image to change: the pass, or another effect
-     * @return {Object} the node with the new color
+     * @param {Object} addons what shader.addons has, by name
+     * @return {Object} the node with the new color. If it has dispose of its own, it frees the memory of its images
      */
-    createEffect: function(shader, THREE, TSL, textures, scenePass, camera, color)
+    createEffect: function(shader, THREE, TSL, textures, scenePass, camera, color, addons)
     {
-        var create = Function.apply(null, ["THREE", "textures", "scenePass", "camera", "color"].concat(shader.imports, shader.material_code + "\nreturn effect;"));
-        return create.apply(null, [THREE, textures, scenePass, camera, color].concat(shader.imports.map(function(name){ return TSL[name]; })));
+        var names = Object.keys(shader.addons);
+        var create = Function.apply(null, ["THREE", "textures", "scenePass", "camera", "color"].concat(shader.imports, names, shader.material_code + "\nreturn effect;"));
+        return create.apply(null, [THREE, textures, scenePass, camera, color].concat(shader.imports.map(function(name){ return TSL[name]; }),
+            names.map(function(name){ return addons[name]; })));
     },
 
     createPreview: function(code) { return this.createShader("basic", {albedo: code}); },

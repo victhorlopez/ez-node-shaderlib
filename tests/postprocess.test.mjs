@@ -51,6 +51,39 @@ test('the numbers of the nodes are uniforms, and the ones of the functions are n
     assert.match(live.material_code, /effect\.live_values = \[live_0\];$/);
 });
 
+test('an effect is its name and its settings, and the target writes it', () => {
+    const bloom = create(target.screenEffect('a', 'bloom', null, { strength: 0.5, radius: 0.2, threshold: 1 }), 'a');
+    assert.deepEqual(bloom.addons, { bloom: 'three/addons/tsl/display/BloomNode.js' });
+    assert.match(bloom.material_code, /screenGlow\(input, 0\.50000, 0\.20000, 1\.00000\)/);
+    assert.match(bloom.material_code, /^effect\.dispose = /m);
+    assert.equal(bloom.maps_tones, false);
+    assert.equal(bloom.reads_depth, false);
+    const tone = create(target.screenEffect('a', 'tone', null, { mode: 'AgX', exposure: 1 }), 'a');
+    assert.equal(tone.maps_tones, true);
+    assert.deepEqual(tone.addons, {});
+    assert.doesNotMatch(tone.material_code, /passes/);
+    for (const [name, settings] of [['occlusion', { strength: 1, radius: 1 }], ['focus', { distance: 1, range: 1, blur: 1 }]]) assert.equal(create(target.screenEffect('a', name, null, settings), 'a').reads_depth, true);
+});
+
+test('the blur reads a limited number of pixels, and a small change is not another shader', () => {
+    const write = (size) => /screenBlur\(input,([\d.]+),(\d+),([\d.]+)\)/.exec(target.screenEffect('a', 'blur', null, { size })).slice(1).map(Number);
+    for (const size of [0, 0.5, 1, 3, 8, 8.1, 16, 17, 40]) {
+        const [spread, sigma, scale] = write(size);
+        assert.ok(sigma <= 14, `${size}: ${sigma}`);
+        assert.ok(spread <= 1);
+        assert.ok(Math.abs(spread * (1 + 2 * sigma / 3) / scale - size) < 0.001);
+    }
+    assert.deepEqual(write(3).slice(1), write(2.9).slice(1));
+});
+
+test('the file with an effect imports it, and does not add another tone mapping', () => {
+    const body = target.screenEffect('a', 'antialiasing', null, { mode: 'SMAA' }) + target.screenEffect('b', 'tone', 'a', { mode: 'AgX', exposure: 1 });
+    const { content } = target.exportFile({ ...create(body, 'b'), samplers: [], globals: {} });
+    assert.match(content, /^import \{ smaa \} from 'three\/addons\/tsl\/display\/SMAANode\.js';$/m);
+    assert.match(content, /^ {4}pipeline\.outputColorTransform = false;/m);
+    assert.match(content, /^import \{ .*renderOutput.* \} from 'three\/tsl';$/m);
+});
+
 // A module without its imports, and the names that it exports
 function read({ content }) {
     const names = [...content.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map(([, name]) => name);

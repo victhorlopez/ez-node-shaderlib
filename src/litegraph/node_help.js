@@ -346,6 +346,30 @@ addHelp("postprocess/ScreenOutput", {
 addHelp("postprocess/SceneColor", {use: "The start of almost every post-process. To move, repeat or blur the image, change the coordinates: with several of these nodes, each one a bit further, the pixels around can be compared or mixed",
     inputs: [["UVs", "where to read it, from 0, 0 at the bottom left to 1, 1 at the top right. The same pixel without a link"]],
     outputs: [["color", "a vec4. The light can be more than 1"]]});
+addHelp("postprocess/Bloom", {use: "For lamps, screens, fire and magic: anything that seems to give light. Connect it before ToneMapping, that is where the light is more than 1",
+    inputs: [["color", "the image, the one of the scene without a link"]],
+    outputs: [["color", "the image with the light added"], ["glow", "only the light, a vec3, to change its color before adding it"]],
+    properties: {strength: "how much light", radius: "how far it goes, from 0 to 1", threshold: "how bright something has to be to have it. With 1 or more only what shines has it"}});
+addHelp("postprocess/Blur", {use: "To hide or soften the image, or to look through a dirty glass. With Mix and a mask only a part of it is blurred. For what is near or far use DepthOfField",
+    inputs: [["color", "the image, the one of the scene without a link"]],
+    outputs: [["color", "the image blurred"]],
+    properties: {size: "in pixels. The biggest ones are drawn in a smaller image, to be fast"}});
+addHelp("postprocess/AmbientOcclusion", {use: "To give weight to the objects: the corners and what touches the floor are darker. It is calculated with the distance, so it has to be one of the first effects, before Bloom and ToneMapping",
+    inputs: [["color", "the image, the one of the scene without a link"]],
+    outputs: [["color", "the image with the shadows"], ["occlusion", "only the shadows, from 0 to 1, to give them a color"]],
+    properties: {strength: "how dark it is", radius: "how far it looks for other surfaces, in units. The meshes measure about 1"}});
+addHelp("postprocess/DepthOfField", {use: "To look at only one thing, or to make the scene seem small. Connect it before Bloom and ToneMapping",
+    inputs: [["color", "the image, the one of the scene without a link"]],
+    outputs: [["color", "the image with what is far from that distance blurred"]],
+    properties: {distance: "what is seen sharp, from the camera, in units. SceneDistance has the same one", range: "how far from there it takes to be completely blurred", blur: "how big the blur is"}});
+addHelp("postprocess/ToneMapping", {use: "To choose what is before it and what is after it. Bloom, DepthOfField and what works with light go before, and changes of color, grain, vignettes and Antialiasing after. With this node the tone mapping of the scene is not used. Use only one",
+    inputs: [["color", "the image, the one of the scene without a link"]],
+    outputs: [["color", "the colors of the screen, from 0 to 1. They are still linear"]],
+    properties: {mode: "how the brightest light is kept inside of the screen. `None` only cuts it", exposure: "multiplies the light before it"}});
+addHelp("postprocess/Antialiasing", {use: "To smooth the edges again when a post-process reads the distance, like with AmbientOcclusion, DepthOfField or outlines. It goes the last one, after ToneMapping",
+    inputs: [["color", "the image, the one of the scene without a link"]],
+    outputs: [["color", "the image with smooth edges"]],
+    properties: {mode: "`FXAA` is the fastest and blurs the image a bit. `SMAA` is sharper"}});
 addHelp("postprocess/ScreenSize", {use: "For what is measured in pixels: multiply `pixel` by a number and add it to the coordinates to read the pixels around. With `aspect`, circles are round and squares are square in any screen",
     outputs: [["size", "in pixels, a vec2"], ["pixel", "the size of one pixel in texture coordinates, a vec2"], ["aspect", "the width divided by the height"]]});
 addHelp("postprocess/SceneDistance", {use: "For fog, for what depends on how far things are, and for outlines: there is an edge where it is very different in the pixels around",

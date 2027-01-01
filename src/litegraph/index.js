@@ -1,6 +1,7 @@
 // The nodes for litegraph.js, and the graph and the canvas for them.
 import './helpers.js';
 import './graph_kinds.js';
+import './portability.js';
 import './material_expansion.js';
 import './graph_layout.js';
 import './node_help.js';

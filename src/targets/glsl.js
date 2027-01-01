@@ -42,6 +42,10 @@ var glsl_locals = {
  *                                  the function and the line that calls it
  *   getInputDefault(name, material)   value of an input of Output that is not connected, when a material that has it is mixed
  *                                  with one that does not. The same number for the three channels of a color
+ *   screen_effects                 only with createPostProcess: the names of the effects that screenEffect can write. The nodes say what
+ *                                  the effect is, and with the others the graph has an error
+ *   screenEffect(name, effect, color, settings)    declares the image with an effect, a vec4. color is a vec4, or null for the image as
+ *                                  it is, and settings the properties of its node. If it has another output, it is in name + "_x"
  *   exportFile(shader, flags)      returns {name, content}, what is given to the user
  *   createPreview(code)            a shader that only shows a ShaderCode, a vec3, without light
  *

@@ -22,6 +22,16 @@ EZShaderLib.withTarget = function(target, callback)
     }
 };
 
+// The name of a variable written as another type, "float" or "vec3"
+EZShaderLib.convertType = function(name, from, to)
+{
+    if(from == to)
+        return name;
+    if(to == "float")
+        return name + ".x";
+    return from == "float" ? "vec3(" + name + ")" : from == "vec2" ? "vec3(" + name + ", 0.0)" : name + ".xyz";
+};
+
 // Types of texture
 EZShaderLib.COLOR_MAP = 0;
 EZShaderLib.NORMAL_MAP = 1;

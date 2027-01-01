@@ -53,16 +53,16 @@ LGraphShader.skip_list = true; // every graph has one already
 LGraphShader.offset_types = {float:1, vec3:1};
 LGraphShader.MAX_INSTANCES = 10000;
 
-// Only for the materials of three.js. New ones have to be added at the end: the links of the graphs are saved by position.
+// Only for the materials of three.js, and `material`, that has the value of all the inputs that are not connected. New ones have to be added at the end: the links of the graphs are saved by position.
 LGraphShader.material_inputs = [["metalness","float"], ["roughness","float"], ["ao","float"], ["clearcoat","float"],
     ["clearcoat roughness","float"], ["sheen","vec3"], ["sheen roughness","float"], ["iridescence","float"],
-    ["transmission","float"], ["thickness","float"]];
+    ["transmission","float"], ["thickness","float"], ["material","Material"]];
 
 LGraphShader.prototype.addMaterialInputs = function()
 {
     for(var i = this.inputs.length - 9; i < LGraphShader.material_inputs.length; ++i){
         var input = LGraphShader.material_inputs[i];
-        this.addShaderInput(input[0], input[1], input[1] == "vec3" ? {vec3:1, vec4:1} : {float:1});
+        this.addShaderInput(input[0], input[1], {vec3:{vec3:1, vec4:1}, float:{float:1}, Material:{Material:1}}[input[1]]);
     }
 }
 
@@ -80,6 +80,8 @@ LGraphShader.prototype.onConfigure = function()
 // if the material of the graph does something with an input
 LGraphShader.prototype.isInputUsed = function(slot)
 {
+    if(this.inputs[slot].name == "material")
+        return true;
     var target = this.graph && this.graph.shader_target;
     if(!target || !target.materials)
         return slot < 9;
@@ -176,18 +178,35 @@ LGraphShader.prototype.convertCode = function(slot, code) {
         return code;
     }
     var is_vector = this.inputs[slot].type == "vec3";
-    var converted = name;
-    if(is_vector && type == "float")
-        converted = "vec3("+name+")";
-    else if(is_vector && type == "vec2")
-        converted = "vec3("+name+", 0.0)";
-    else if(!is_vector && type != "float")
-        converted = name+".x";
+    var converted = is_vector && type == "vec4" ? name : EZShaderLib.convertType(name, type, is_vector ? "vec3" : "float"); // the targets take the xyz
     if(converted == name)
         return code;
     code = code.clone();
     code.output_var = converted;
     return code;
+}
+
+/**
+ * What the graph gives when it is used as a material
+ * @method getChannels
+ * @return {Object} {type, actual} of each connected input, by name. actual is the type of what is connected
+ */
+LGraphShader.prototype.getChannels = function()
+{
+    var channels = {};
+    for(var i = 0; i < this.inputs.length; ++i){
+        var name = this.inputs[i].name;
+        var origin = this.getInputNode(i);
+        if(!origin)
+            continue;
+        if(name == "material"){
+            channels = Object.assign(origin.getChannels ? origin.getChannels() : {}, channels);
+            continue;
+        }
+        var actual = this.getConnectedType(i);
+        channels[name] = {type: name == "vertex offset" && actual == "vec3" ? "vec3" : this.inputs[i].type, actual: actual};
+    }
+    return channels;
 }
 
 /**
@@ -199,6 +218,10 @@ LGraphShader.prototype.convertCode = function(slot, code) {
  */
 LGraphShader.prototype.generateShader = function(target)
 {
+    var expanded = this.graph.expandMaterials(target);
+    if(expanded)
+        return expanded.findNodesByType("core/Output")[0].generateShader(target);
+
     var that = this;
     this.graph.updateVarNames();
     var shader = EZShaderLib.withTarget(target, function(){ return that.assembleShader(); });

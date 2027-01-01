@@ -143,6 +143,14 @@ ShaderGraphCanvas.prototype.processDrop = function(e)
         return false;
     }
 
+    if(type && this.onDropText){
+        this.adjustMouseEvent(e);
+        if(this.onDropText(type, [e.canvasX, e.canvasY])){
+            e.preventDefault();
+            return false;
+        }
+    }
+
     var file = e.dataTransfer.files[0];
     if(file && this.onDropFile && LGraphCanvas.getFileExtension(file.name) == "json"){
         e.preventDefault();

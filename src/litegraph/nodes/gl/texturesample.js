@@ -83,6 +83,7 @@ LGraphTexture.prototype.toggleNormalMap = function () {
 
 
 LGraphTexture.prototype.is_cube = false;
+LGraphTexture.prototype.uv_input = 0; // the input that has the texture coordinates of the mesh if nothing is connected
 
 LGraphTexture.prototype.onDropFile = function(file)
 {

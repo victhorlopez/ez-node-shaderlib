@@ -34,6 +34,15 @@ other symbols are taken out, and the id is added if another node already has tha
 
 The nodes do not load images by themselves: replace `LiteGraph.shader_textures`, see `src/litegraph/nodes/gl/texturesample.js`.
 
+A saved graph can be a node of another one:
+
+    var node = LiteGraph.createNode("materials/Material");
+    graph.add(node);
+    node.setMaterial(graph.addMaterial("Lava", saved_graph));
+    node.connect(0, output, output.findInputSlot("material"));
+
+The graph keeps a copy in `graph.materials`, and it is saved with it. `src/litegraph/material_expansion.js` explains how its shader is written.
+
 Adding a node
 -----
 Register it with `LiteGraph.registerShaderNodeType`, that also gives it the methods of `ShaderNode`. The files of `src/litegraph/nodes` are examples.

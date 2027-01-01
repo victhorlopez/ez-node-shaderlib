@@ -22,6 +22,8 @@
  *   declaration                    regular expression that finds the name of the variables that are declared
  *   sceneDepth(name, is_vertex)    declares the distance to what is behind the surface, 1000 if the scene can't be read
  *   helper(name)                   code of a function that the ones above call, or nothing if the target adds it by itself
+ *   getInputDefault(name, material)   value of an input of Output that is not connected, when a material that has it is mixed
+ *                                  with one that does not. The same number for the three channels of a color
  *   exportFile(shader, flags)      returns {name, content}, what is given to the user
  *
  *   label                          name shown to people
@@ -34,6 +36,11 @@ EZShaderLib.glsl = {
     has_branches: true,
     cubes_in_vertex: false,
     declaration: /\b(?:float|vec[234])\s+([A-Za-z_]\w*)\s*[=;]/g,
+
+    getInputDefault: function(name)
+    {
+        return name == "refraction" ? 1.5 : name == "emission" || name == "vertex offset" ? 0 : 1;
+    },
 
     declare: function(type, name, value) { return type + " " + name + " = " + value + ";\n"; },
     uniform: function(type, name) { return "uniform " + type + " " + name + ";\n"; },

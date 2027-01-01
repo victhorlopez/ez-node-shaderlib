@@ -17,6 +17,7 @@ function LGraphVoronoi()
 LGraphVoronoi.title = "Voronoi";
 LGraphVoronoi.desc = "Cells: distance to their point, distance to their edge, and a random number for each one. Time moves them";
 
+LGraphVoronoi.prototype.uv_input = 0;
 LGraphVoronoi.prototype.onConfigure = updatePatternInput;
 
 LGraphVoronoi.prototype.processInputCode = function(scope)

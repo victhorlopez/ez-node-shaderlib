@@ -45,6 +45,10 @@ var FUNCTIONS = ["float", "vec2", "vec3", "vec4", "texture", "cubeTexture", "add
     "reflect", "mod", "min", "max", "step", "pow", "refract", "mix", "smoothstep", "clamp", "negate", "select", "greaterThan", "lessThan",
     "dFdx", "dFdy", "fwidth", "fractalNoise", "voronoi", "voronoi3", "sceneDistance"];
 
+// Values of the materials of three.js for the inputs that are not connected, the others are 1
+var DEFAULTS = {"emission": 0, "vertex offset": 0, "metalness": 0, "refraction": 1.5, "clearcoat": 0, "clearcoat roughness": 0, "sheen": 0,
+    "iridescence": 0, "transmission": 0, "thickness": 0, "gloss": 30};
+
 // Functions that are not in three.js, they are only written if they are used. The same as the ones of glsl_helpers.js, so the
 // patterns do not change with the target.
 var HELPERS = {
@@ -270,6 +274,13 @@ EZShaderLib.targets["three-nodes"] = {
     getMaterial: function(id)
     {
         return Object.prototype.hasOwnProperty.call(MATERIALS, id) ? MATERIALS[id] : MATERIALS[this.default_material];
+    },
+
+    getInputDefault: function(name, material_id)
+    {
+        if(name == "specular" && this.getMaterial(material_id) === MATERIALS.phong)
+            return 0.0056; // 0x111111 in linear
+        return DEFAULTS.hasOwnProperty(name) ? DEFAULTS[name] : 1;
     },
 
     declare: function(type, name, value)

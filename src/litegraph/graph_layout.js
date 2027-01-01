@@ -34,10 +34,11 @@ function getNodeBox(node)
     return {x: bounding[0], y: bounding[1], width: bounding[2], height: bounding[3], node: node, children: []};
 }
 
-// The smallest group that has something inside
+// The smallest group that has something inside. The image of a node does not count: the groups could be made without it
 function findParent(box, groups)
 {
-    return groups.filter(function(group){ return group !== box && getArea(group) > getArea(box) && isInside(box, group.group); })
+    var own = box.node ? Object.assign({}, box, {height: box.height - (box.node.preview_height || 0)}) : box;
+    return groups.filter(function(group){ return group !== box && getArea(group) > getArea(own) && isInside(own, group.group); })
         .sort(function(a, b){ return getArea(a) - getArea(b); })[0] || null;
 }
 

@@ -69,6 +69,10 @@ function getNextPixel(piece, derivative, is_function)
     var items = piece.getItems();
     var same = [], copies = [];
     items.forEach(function(item){
+        if(item.call && item.call.volume){ // going through it again for each pixel around is too slow
+            same.push(item);
+            return;
+        }
         if(item.call){
             var call = copyCall(item.call, derivative, suffix, rename);
             if(call.is_different){

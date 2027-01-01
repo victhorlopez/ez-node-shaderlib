@@ -58,7 +58,7 @@ var COLORS = ["albedo", "emission", "sheen", "subsurface color"];
 var FUNCTIONS = ["float", "vec2", "vec3", "vec4", "texture", "cubeTexture", "add", "sub", "mul", "div", "length", "exp", "exp2",
     "sin", "normalize", "cos", "tan", "asin", "acos", "atan", "abs", "sign", "floor", "ceil", "fract", "distance", "dot", "cross",
     "reflect", "mod", "min", "max", "step", "pow", "refract", "mix", "smoothstep", "clamp", "negate", "select", "greaterThan", "lessThan",
-    "dFdx", "dFdy", "fwidth", "fractalNoise", "ridgedNoise", "turbulentNoise", "voronoi", "voronoi3", "sceneDistance",
+    "dFdx", "dFdy", "fwidth", "fractalNoise", "ridgedNoise", "turbulentNoise", "fractalVolumeNoise", "ridgedVolumeNoise", "turbulentVolumeNoise", "voronoi", "voronoi3", "waves", "marchVolume", "leaveSphere", "leaveBox", "sceneDistance",
     "sceneCameraDistance", "sceneLinearDepth", "sqrt", "log", "frontFacing", "negateOnBackSide", "transformDirection", "modelWorldMatrix"];
 
 // Values of the materials of three.js for the inputs that are not connected, the others are 1
@@ -82,7 +82,50 @@ var getFoldedNoise = function(name, value, result){
         "};"
     ];
 };
+// The noises inside of a Volume are the same with a pattern that is calculated only once
+var VOLUME_NOISE = "volumeNoise(p)";
 var HELPERS = {
+    volumePattern: [
+        "// The noise of 16 cells in each direction, that repeats: reading it is much faster than calculating it in each step",
+        "const createVolumePattern = () => {",
+        "    const cells = 16, size = 64;",
+        "    const part = (x) => x - Math.floor(x);",
+        "    const gradients = new Float32Array(cells ** 3 * 3);",
+        "    for (let i = 0; i < cells ** 3; i++) {",
+        "        const [x, y, z] = [part((i % cells) * 0.1031), part((Math.floor(i / cells) % cells) * 0.1030), part(Math.floor(i / cells ** 2) * 0.0973)];",
+        "        const sum = x * (y + 33.33) + y * (x + 33.33) + z * (z + 33.33);",
+        "        const [a, b, c] = [x + sum, y + sum, z + sum];",
+        "        gradients.set([part((a + b) * c) * 2 - 1, part((a + a) * b) * 2 - 1, part((b + a) * a) * 2 - 1], i * 3);",
+        "    }",
+        "    const soft = (x) => x * x * x * (x * (x * 6 - 15) + 10);",
+        "    const data = new Uint16Array(size ** 3);",
+        "    for (let i = 0; i < data.length; i++) {",
+        "        const point = [i % size, Math.floor(i / size) % size, Math.floor(i / size ** 2)].map((value) => (value + 0.5) * cells / size);",
+        "        const cell = point.map(Math.floor);",
+        "        const [x, y, z] = point.map(part);",
+        "        let value = 0;",
+        "        for (let corner = 0; corner < 8; corner++) {",
+        "            const [cx, cy, cz] = [corner & 1, (corner >> 1) & 1, corner >> 2];",
+        "            const at = ((cell[0] + cx) % cells + ((cell[1] + cy) % cells) * cells + ((cell[2] + cz) % cells) * cells ** 2) * 3;",
+        "            value += (gradients[at] * (x - cx) + gradients[at + 1] * (y - cy) + gradients[at + 2] * (z - cz))",
+        "                * (cx ? soft(x) : 1 - soft(x)) * (cy ? soft(y) : 1 - soft(y)) * (cz ? soft(z) : 1 - soft(z));",
+        "        }",
+        "        data[i] = THREE.DataUtils.toHalfFloat(value);",
+        "    }",
+        "    const pattern = new THREE.Data3DTexture(data, size, size, size);",
+        "    pattern.format = THREE.RedFormat;",
+        "    pattern.type = THREE.HalfFloatType;",
+        "    pattern.minFilter = pattern.magFilter = THREE.LinearFilter;",
+        "    pattern.wrapS = pattern.wrapT = pattern.wrapR = THREE.RepeatWrapping;",
+        "    pattern.needsUpdate = true;",
+        "    return pattern;",
+        "};",
+        "const volume_pattern = createVolumePattern();"
+    ],
+    volumeNoise: ["const volumeNoise = (p) => texture3D(volume_pattern, p.div(16.0)).level(0).r;"],
+    fractalVolumeNoise: getFoldedNoise("fractalVolumeNoise", VOLUME_NOISE, "clamp(sum.mul(0.9 / total).add(0.5), 0.0, 1.0)"),
+    ridgedVolumeNoise: getFoldedNoise("ridgedVolumeNoise", "pow(sub(1.0, min(abs(" + VOLUME_NOISE + ").mul(2.5), 1.0)), 2.0)", "sum.div(total)"),
+    turbulentVolumeNoise: getFoldedNoise("turbulentVolumeNoise", "abs(" + VOLUME_NOISE + ")", "clamp(sum.mul(2.2 / total), 0.0, 1.0)"),
     sceneDistance: [
         "// from the surface to what is behind it, in the direction of the camera",
         "const sceneDistance = () => distance(getViewPosition(screenUV, viewportDepthTexture(screenUV).x, cameraProjectionMatrixInverse), positionView);"
@@ -185,6 +228,88 @@ var HELPERS = {
         "    });",
         "    return vec3(nearest, second.sub(nearest).mul(0.5), number);",
         "}, { p: 'vec3', time: 'float', jitter: 'float', return: 'vec3' });"
+    ],
+    waves: [
+        "// x: height in 0..1, yz: how much it changes with the position, w: 1 in the crests",
+        "const waves = Fn(([position, time, count, direction, spread, sharpness, pull, detail]) => {",
+        "    const p = position.toVar();",
+        "    const dp_dx = vec2(1.0, 0.0).toVar();",
+        "    const dp_dy = vec2(0.0, 1.0).toVar();",
+        "    const sum = vec4(0.0).toVar();",
+        "    const total = float(0.0).toVar();",
+        "    const frequency = float(1.0).toVar();",
+        "    const weight = float(1.0).toVar();",
+        "    Loop({ start: int(0), end: int(count), type: 'int', condition: '<' }, ({ i }) => {",
+        "        const angle = direction.add(spread.mul(fract(float(i).mul(0.618034).add(0.5)).mul(2.0).sub(1.0))).toVar();",
+        "        const dir = vec2(cos(angle), sin(angle)).toVar();",
+        "        const phase = dot(dir, p).mul(frequency).sub(time.mul(sqrt(frequency))).add(float(i).mul(2.4)).toVar();",
+        "        const s = sin(phase).toVar();",
+        "        const c = cos(phase).toVar();",
+        "        const shape = weight.mul(exp(sharpness.mul(s.sub(1.0)))).toVar();",
+        "        const bend = shape.mul(sharpness.mul(c).mul(c).sub(s)).toVar();",
+        "        const slope = vec2(dot(dir, dp_dx), dot(dir, dp_dy)).mul(frequency).toVar();",
+        "        sum.addAssign(vec4(shape, slope.mul(sharpness).mul(c).mul(shape), bend.negate()));",
+        "        p.subAssign(dir.mul(pull).mul(c).mul(shape));",
+        "        dp_dx.subAssign(dir.mul(pull).mul(bend).mul(slope.x));",
+        "        dp_dy.subAssign(dir.mul(pull).mul(bend).mul(slope.y));",
+        "        total.addAssign(weight);",
+        "        frequency.mulAssign(1.18);",
+        "        weight.mulAssign(detail);",
+        "    });",
+        "    sum.divAssign(total);",
+        "    return vec4(sum.xyz, clamp(sum.w, 0.0, 1.0));",
+        "}, { position: 'vec2', time: 'float', count: 'float', direction: 'float', spread: 'float', sharpness: 'float', pull: 'float', detail: 'float', return: 'vec4' });"
+    ],
+    leaveSphere: [
+        "// how far a ray goes until it leaves the sphere, in the space of the object",
+        "const leaveSphere = (start, ray) => {",
+        "    const middle = dot(start, ray).toVar();",
+        "    return sqrt(max(middle.mul(middle).sub(dot(start, start)).add(0.25), 0.0)).sub(middle);",
+        "};"
+    ],
+    leaveBox: [
+        "// the same for the cube. A direction can't be 0, it divides",
+        "const leaveBox = (start, ray) => {",
+        "    const safe = select(abs(ray).lessThan(0.00001), vec3(0.00001), ray).toVar();",
+        "    const sides = max(start.negate().sub(0.5).div(safe), start.negate().add(0.5).div(safe)).toVar();",
+        "    return max(min(min(sides.x, sides.y), sides.z), 0.0);",
+        "};"
+    ],
+    marchVolume: [
+        "// Goes through the mesh from the camera, and adds the color of what it finds in each step. Each pixel starts in a different part of the",
+        "// first step: without it the steps are seen as bands. With shadow_steps it also looks at how much there is between each step and the light.",
+        "// xyz: color, w: how much of it is seen",
+        "const marchVolume = (inside, leave, start, steps, strength, shadow_steps, direction, bright, dark) => Fn(() => {",
+        "    const eye = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1.0)).xyz;",
+        "    const ray = normalize(start.sub(eye)).toVar();",
+        "    const stride = leave(start, ray).div(steps).toVar();",
+        "    const grain = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189)).toVar();",
+        "    const light_step = normalize(modelWorldMatrixInverse.mul(vec4(direction, 0.0)).xyz).mul(0.3 / Math.max(shadow_steps, 1)).toVar();",
+        "    const behind = float(1.0).toVar(); // how much is still seen of what is behind",
+        "    const sum = vec3(0.0).toVar();",
+        "    Loop({ start: int(0), end: int(steps), type: 'int', condition: '<' }, ({ i }) => {",
+        "        const place = start.add(ray.mul(stride).mul(float(i).add(grain))).toVar();",
+        "        const found = inside(place);",
+        "        const amount = max(found.density, 0.0).mul(strength).toVar();",
+        "        If(amount.greaterThan(0.001), () => {",
+        "            const seen = behind.mul(exp(amount.mul(stride).negate()).oneMinus()).toVar();",
+        "            const tint = vec3(found.color).toVar();",
+        "            if (shadow_steps > 0) {",
+        "                const shadow = float(0.0).toVar();",
+        "                Loop({ start: int(0), end: int(shadow_steps), type: 'int', condition: '<', name: 'j' }, ({ j }) => {",
+        "                    shadow.addAssign(max(inside(place.add(light_step.mul(float(j).add(0.5)))).density, 0.0));",
+        "                });",
+        "                const depth = shadow.mul(strength).mul(0.3 / shadow_steps).toVar();",
+        "                // some of the light arrives after bouncing, so the thick parts are not black",
+        "                tint.mulAssign(mix(dark, bright, mix(exp(depth.negate()), exp(depth.mul(-0.2)), 0.4)));",
+        "            }",
+        "            sum.addAssign(tint.mul(seen));",
+        "            behind.subAssign(seen);",
+        "        });",
+        "        If(behind.lessThan(0.01), () => { Break(); }); // nothing else is seen",
+        "    });",
+        "    return vec4(sum.div(max(behind.oneMinus(), 0.0001)), behind.oneMinus());",
+        "})();"
     ]
 };
 
@@ -233,7 +358,7 @@ var VERTEX_VARIABLES = [
 
 var IMPORTS = FUNCTIONS.concat("mat3", "uniform", "uv", "time", "deltaTime", "positionWorld", "positionView", "positionLocal", "instanceIndex",
     "normalLocal", "normalWorldGeometry", "cameraPosition", "cameraNear", "cameraFar", "cameraViewMatrix",
-    "cameraProjectionMatrix", "getScreenPosition", "viewportOpaqueMipTexture", "inverseSqrt", "greaterThanEqual", "Fn", "If", "Loop",
+    "cameraProjectionMatrix", "getScreenPosition", "viewportOpaqueMipTexture", "inverseSqrt", "greaterThanEqual", "Fn", "If", "Loop", "int", "Break", "modelWorldMatrixInverse", "screenCoordinate", "texture3D",
     "getViewPosition", "screenUV", "viewportDepthTexture", "cameraProjectionMatrixInverse")
     .filter(function(name){ return !HELPERS[name]; });
 
@@ -472,6 +597,8 @@ function addHelpers(code)
     var used = getWords(code.join("\n"));
     if(used.ridgedNoise || used.turbulentNoise)
         used.fractalNoise = true; // they use its gradientNoise
+    if(used.fractalVolumeNoise || used.ridgedVolumeNoise || used.turbulentVolumeNoise)
+        used.volumeNoise = used.volumePattern = true;
     Object.keys(HELPERS).reverse().forEach(function(name){
         if(used[name])
             code = HELPERS[name].concat(code);
@@ -591,6 +718,24 @@ EZShaderLib.targets["three-nodes"] = {
                 .concat(lines.concat("return { " + results.join(", ") + " };").map(function(line){ return "    " + line; }), "};"),
             call: "const { " + call.outputs.map(function(output){ return output.name + ": " + output.variable; }).join(", ") + " } = " +
                 call.name + "(" + (call.uvs || "") + ");\n"
+        };
+    },
+
+    // The parameter has the name of the position of the surface, so the nodes that read it get the one of each step
+    volumeFunction: function(call)
+    {
+        var volume = call.volume;
+        var values = [call.outputs.density.value, call.outputs.color.value];
+        var lines = getLines(call.body).map(function(line){ return line.replace(/\b(fractal|ridged|turbulent)Noise\(/g, "$1VolumeNoise("); });
+        return {
+            name: call.name,
+            has_uvs: false,
+            lines: lines,
+            values: values,
+            code: ["const " + call.name + " = (v_local_pos) => {"]
+                .concat(lines.concat("return { density: " + values[0] + ", color: " + values[1] + " };").map(function(line){ return "    " + line; }), "};"),
+            call: this.declare("vec4", call.outputs.density.variable, "marchVolume(" + [call.name, volume.shape == "Box" ? "leaveBox" : "leaveSphere", "v_local_pos",
+                volume.steps.toFixed(1), volume.strength.toFixed(5), volume.shadow_steps.toFixed(1), volume.direction, volume.bright, volume.dark].join(",") + ")")
         };
     },
 
@@ -915,8 +1060,14 @@ EZShaderLib.targets["three-nodes"] = {
      */
     createMaterial: function(shader, THREE, TSL, textures)
     {
-        var create = Function.apply(null, ["THREE", "textures"].concat(shader.imports, shader.material_code + "\nreturn material;"));
-        return create.apply(null, [THREE, textures].concat(shader.imports.map(function(name){ return TSL[name]; })));
+        // the pattern is always the same one, so an editor that makes many materials only needs it once
+        var call = "= createVolumePattern();";
+        var has_pattern = shader.material_code.indexOf(call) != -1;
+        if(has_pattern && !this.volume_pattern)
+            this.volume_pattern = Function("THREE", HELPERS.volumePattern.join("\n") + "\nreturn volume_pattern;")(THREE);
+        var code = has_pattern ? shader.material_code.replace(call, "= shared_pattern;") : shader.material_code;
+        var create = Function.apply(null, ["THREE", "textures", "shared_pattern"].concat(shader.imports, code + "\nreturn material;"));
+        return create.apply(null, [THREE, textures, this.volume_pattern].concat(shader.imports.map(function(name){ return TSL[name]; })));
     },
 
     // Properties of the material for the rendering flags of the editor. The strings are names of constants of THREE.

@@ -2443,10 +2443,14 @@ EZShaderLib.targets.three = Object.assign({}, EZShaderLib.glsl, {
 // Inputs of the Output node that each material uses
 var LIT = ["albedo", "normal", "emission", "alpha", "alpha clip", "vertex offset", "ao"];
 var STANDARD = LIT.concat("metalness", "roughness");
+var PHYSICAL = STANDARD.concat("specular", "refraction", "clearcoat", "clearcoat roughness", "sheen", "sheen roughness",
+    "iridescence", "transmission", "thickness");
 var MATERIALS = {
     standard: {label: "Standard", type: "MeshStandardNodeMaterial", inputs: STANDARD},
-    physical: {label: "Physical", type: "MeshPhysicalNodeMaterial", inputs: STANDARD.concat("specular", "refraction", "clearcoat",
-        "clearcoat roughness", "sheen", "sheen roughness", "iridescence", "transmission", "thickness")},
+    physical: {label: "Physical", type: "MeshPhysicalNodeMaterial", inputs: PHYSICAL},
+    // Light that goes through, like in skin, wax or leaves. It is only calculated if there is a subsurface color
+    subsurface: {label: "Subsurface", type: "MeshSSSNodeMaterial", inputs: PHYSICAL.concat("subsurface color", "subsurface distortion",
+        "subsurface ambient", "subsurface attenuation", "subsurface power", "subsurface scale")},
     phong: {label: "Phong", type: "MeshPhongNodeMaterial", inputs: LIT.concat("specular", "gloss")},
     lambert: {label: "Lambert", type: "MeshLambertNodeMaterial", inputs: LIT},
     toon: {label: "Toon", type: "MeshToonNodeMaterial", inputs: LIT},
@@ -2471,8 +2475,16 @@ var PROPERTIES = {
     "sheen roughness": "sheenRoughnessNode",
     "iridescence": "iridescenceNode",
     "transmission": "transmissionNode",
-    "thickness": "thicknessNode"
+    "thickness": "thicknessNode",
+    "subsurface color": "thicknessColorNode",
+    "subsurface distortion": "thicknessDistortionNode",
+    "subsurface ambient": "thicknessAmbientNode",
+    "subsurface attenuation": "thicknessAttenuationNode",
+    "subsurface power": "thicknessPowerNode",
+    "subsurface scale": "thicknessScaleNode"
 };
+
+var COLORS = ["albedo", "emission", "sheen", "subsurface color"];
 
 // What a graph can call. Anything else is an error, see checkCode.
 var FUNCTIONS = ["float", "vec2", "vec3", "vec4", "texture", "cubeTexture", "add", "sub", "mul", "div", "length", "exp", "exp2",
@@ -2483,7 +2495,8 @@ var FUNCTIONS = ["float", "vec2", "vec3", "vec4", "texture", "cubeTexture", "add
 
 // Values of the materials of three.js for the inputs that are not connected, the others are 1
 var DEFAULTS = {"emission": 0, "vertex offset": 0, "metalness": 0, "refraction": 1.5, "clearcoat": 0, "clearcoat roughness": 0, "sheen": 0,
-    "iridescence": 0, "transmission": 0, "thickness": 0, "gloss": 30};
+    "iridescence": 0, "transmission": 0, "thickness": 0, "gloss": 30, "subsurface color": 0, "subsurface distortion": 0.1,
+    "subsurface ambient": 0, "subsurface attenuation": 0.1, "subsurface power": 2, "subsurface scale": 10};
 
 // Functions that are not in three.js, they are only written if they are used. The same as the ones of glsl_helpers.js, so the
 // patterns do not change with the target.
@@ -2935,7 +2948,7 @@ EZShaderLib.targets["three-nodes"] = {
         var values = {};
         for(var name in vars)
             if(name != "vertex offset")
-                values[name] = name == "albedo" || name == "emission" || name == "sheen" ? vars[name] + ".xyz" : vars[name];
+                values[name] = COLORS.indexOf(name) != -1 ? vars[name] + ".xyz" : vars[name];
         var adds_refraction = vars.refraction && vars.albedo && !vars.transmission;
         Object.keys(PROPERTIES).forEach(function(name){
             if(adds_refraction && (name == "emission" || name == "thickness"))

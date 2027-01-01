@@ -6,6 +6,7 @@ function getPatternInputs(node, scope)
     return {
         coordinate: coordinate.getOutputVar(),
         time: time ? time.getOutputVar() : "0.0",
+        type: node.getInputCode(0) ? node.getConnectedType(0) : "vec2",
         mergeIn: function(code){
             code.merge(coordinate);
             if(time)
@@ -14,10 +15,20 @@ function getPatternInputs(node, scope)
     };
 }
 
+// With a vec3, like a position, they are solid: they do not need texture coordinates
+var pattern_coordinates = {vec2:1, vec3:1};
+
+// graphs saved before only accepted a vec2
+function updatePatternInput()
+{
+    ShaderNode.prototype.onConfigure.call(this);
+    this.inputs[0].types = pattern_coordinates;
+}
+
 function LGraphNoise()
 {
     this.addShaderOutput("result","float", {float:1});
-    this.addShaderInput("coordinate","vec2", {vec2:1});
+    this.addShaderInput("coordinate","vec2", pattern_coordinates);
     this.addShaderInput("time","float", {float:1});
     this.properties = { Scale:5.0,
                         Octaves:3 };
@@ -30,13 +41,15 @@ function LGraphNoise()
 LGraphNoise.title = "Noise";
 LGraphNoise.desc = "Smooth random pattern, from 0 to 1. Time changes its shape";
 
+LGraphNoise.prototype.onConfigure = updatePatternInput;
+
 LGraphNoise.prototype.processInputCode = function(scope)
 {
     var inputs = getPatternInputs(this, scope);
     var octaves = Math.min(6, Math.max(1, Math.round(this.properties.Octaves)));
     var code = this.codes[0] = this.shader_piece.getCode({
         out_var:"noise_"+this.id,
-        args:[inputs.coordinate, Number(this.properties.Scale).toFixed(3), octaves.toFixed(1), inputs.time],
+        args:[inputs.coordinate, Number(this.properties.Scale).toFixed(3), octaves.toFixed(1), inputs.time, inputs.type],
         scope:scope,
         order:this.order
     });

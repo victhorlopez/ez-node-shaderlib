@@ -9,6 +9,7 @@
  *   position, normal, uv      names of the vertex attributes
  *   matrices                  declaration of the matrices, for the vertex shader
  *   model, mvp                the model matrix, and the one that goes from the model to the screen
+ *   instance                  number of the copy of the mesh, a float
  *   eye                       uniform with the position of the camera, in world space
  *   output                    variable with the final color
  *   sample2D, sampleCube, exportFile
@@ -34,6 +35,7 @@ EZShaderLib.targets.webgl = Object.assign({}, EZShaderLib.glsl, {
         "uniform mat4 u_viewprojection;\n",
     model: "u_model",
     mvp: "u_mvp",
+    instance: "0.0", // WebGL 1 does not have it
     eye: "u_eye",
     output: "gl_FragColor",
 
@@ -69,4 +71,11 @@ function exportTextures(shader, textures)
     }
     return "// Textures of the shader, by uniform. They are not included.\n" +
         "export const textures = " + JSON.stringify(textures, null, 4) + ";\n\n";
+}
+
+// How to draw the copies of the mesh, for the files of three.js
+function getInstancesComment(shader, start)
+{
+    return shader.instances > 1 ? start + "It is made for " + shader.instances + " copies of the mesh: new THREE.InstancedMesh(geometry, material, " +
+        shader.instances + ")\n" : "";
 }

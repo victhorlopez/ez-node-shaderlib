@@ -56,6 +56,7 @@ ShaderCode.prototype.clone = function ()
     var fragment = this.fragment.clone();
     var cloned = new ShaderCode(vertex,fragment,this.output_var);
     cloned.order = this.order;
+    cloned.is_vector = this.is_vector; // only for the vertex offset
     return cloned;
 };
 

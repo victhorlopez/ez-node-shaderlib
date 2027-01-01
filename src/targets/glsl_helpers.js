@@ -70,5 +70,34 @@ EZShaderLib.glsl_helpers = {
         "                  edge = min(edge, dot(0.5 * (nearest + r), normalize(side)));\n" +
         "      }\n" +
         "      return vec3(length(nearest), edge, voronoiHash(cell + nearest_cell).z);\n" +
+        "}\n",
+
+    // The same with a solid pattern. The distance to the edge is only approximate: the exact one needs 125 cells more
+    voronoi3: "vec3 voronoi3Hash(vec3 cell) {\n" +
+        "      vec3 p = fract(cell * vec3(0.1031, 0.1030, 0.0973));\n" +
+        "      p += dot(p, p.yxz + 33.33);\n" +
+        "      return fract((p.xxy + p.yxx) * p.zyx);\n" +
+        "}\n" +
+        "vec3 voronoi3(vec3 p, float time, float jitter) {\n" +
+        "      vec3 cell = floor(p);\n" +
+        "      vec3 f = fract(p);\n" +
+        "      float nearest = 8.0;\n" +
+        "      float second = 8.0;\n" +
+        "      float number = 0.0;\n" +
+        "      for (int z = -1; z <= 1; z++)\n" +
+        "      for (int y = -1; y <= 1; y++)\n" +
+        "      for (int x = -1; x <= 1; x++) {\n" +
+        "            vec3 g = vec3(float(x), float(y), float(z));\n" +
+        "            vec3 hash = voronoi3Hash(cell + g);\n" +
+        "            float d = length(g + 0.5 + 0.5 * jitter * sin(time + 6.2831853 * hash) - f);\n" +
+        "            if (d < nearest) {\n" +
+        "                  second = nearest;\n" +
+        "                  nearest = d;\n" +
+        "                  number = fract(hash.x + hash.y + hash.z);\n" +
+        "            } else {\n" +
+        "                  second = min(second, d);\n" +
+        "            }\n" +
+        "      }\n" +
+        "      return vec3(nearest, 0.5 * (second - nearest), number);\n" +
         "}\n"
 };

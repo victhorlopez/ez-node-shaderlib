@@ -14,8 +14,8 @@
  *   fresnel(name, normal, exp)
  *   panner(type, name, uv, dx, dy, time)
  *   reflectedVector()              declares reflected_vector
- *   noise(name, uv, scale, octaves, time)          declares a float in 0..1
- *   voronoi(name, uv, scale, time, jitter)         declares a vec3: distance to the point, distance to the edge, random number
+ *   noise(name, uv, scale, octaves, time, type)    declares a float in 0..1. type is the one of uv, vec2 or vec3
+ *   voronoi(name, uv, scale, time, jitter, type)   declares a vec3: distance to the point, distance to the edge, random number
  *   heightToNormal(name, height, next_x, next_y, strength, is_vertex)     declares a normal in world space. The next ones are the
  *                                  height in the next pixels, or null. There are no derivatives in the vertex shader, so it is
  *                                  zero there
@@ -80,14 +80,16 @@ EZShaderLib.glsl = {
             "      " + name + ".y += " + dy + " * " + time + ";\n";
     },
 
-    noise: function(name, uv, scale, octaves, time)
+    noise: function(name, uv, scale, octaves, time, type)
     {
+        if(type == "vec3")
+            return this.declare("float", name, "fractalNoise(" + uv + " * " + scale + " + vec3(0.0, 0.0, " + time + "), " + octaves + ")");
         return this.declare("float", name, "fractalNoise(vec3(" + uv + " * " + scale + ", " + time + "), " + octaves + ")");
     },
 
-    voronoi: function(name, uv, scale, time, jitter)
+    voronoi: function(name, uv, scale, time, jitter, type)
     {
-        return this.declare("vec3", name, "voronoi(" + uv + " * " + scale + ", " + time + ", " + jitter + ")");
+        return this.declare("vec3", name, (type == "vec3" ? "voronoi3(" : "voronoi(") + uv + " * " + scale + ", " + time + ", " + jitter + ")");
     },
 
     // Mikkelsen 2010, Bump Mapping Unparametrized Surfaces on the GPU

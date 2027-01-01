@@ -56,7 +56,6 @@ P3ParamFunc.prototype.getCode = function (params) {
 
 // https://www.khronos.org/files/webgl/webgl-reference-card-1_0.pdf
 // undefined means T
-EZShaderLib.CodeLib["distance"] = new P3ParamFunc ("float", "distance");
 EZShaderLib.CodeLib["refract"] = new P3ParamFunc (undefined, "refract");
 EZShaderLib.CodeLib["mix"] = new P3ParamFunc (undefined, "mix");
 EZShaderLib.CodeLib["smoothstep"] = new P3ParamFunc (undefined, "smoothstep");

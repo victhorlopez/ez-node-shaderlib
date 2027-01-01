@@ -70,3 +70,10 @@ EZShaderLib.CodeLib["sign"] = new P1ParamFunc (undefined, "sign");
 EZShaderLib.CodeLib["floor"] = new P1ParamFunc (undefined, "floor");
 EZShaderLib.CodeLib["ceil"] = new P1ParamFunc (undefined, "ceil");
 EZShaderLib.CodeLib["fract"] = new P1ParamFunc (undefined, "fract");
+EZShaderLib.CodeLib["fwidth"] = new P1ParamFunc (undefined, "fwidth");
+// there are no derivatives in the vertex shader, so it is zero there
+EZShaderLib.CodeLib["fwidth"].getVertexCode = function (out_var, a, scope, out_type) {
+    if(scope == CodePiece.VERTEX || scope == CodePiece.BOTH)
+        return EZShaderLib.target.declare(out_type, out_var, EZShaderLib.target.operation("-", a, a));
+    return "";
+}

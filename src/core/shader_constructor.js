@@ -52,6 +52,9 @@ ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emissio
     var has_local_pos = albedo.vertex.isLineIncluded("v_local_pos");
     if (has_local_pos)
         r += t.vertex_varying+" vec3 v_local_pos;\n";
+    var has_instance = albedo.vertex.isLineIncluded("v_instance");
+    if (has_instance)
+        r += t.vertex_varying+" float v_instance;\n";
     if (albedo.vertex.isLineIncluded("u_time"))
         r += "uniform float u_time;\n";
     if (albedo.vertex.isLineIncluded("u_frame_time"))
@@ -74,6 +77,8 @@ ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emissio
         r += "      v_coord = "+t.uv+";\n";
     r += "      v_normal = ("+t.model+" * vec4("+t.normal+", 0.0)).xyz;\n";
     r += "      vec3 pos = "+t.position+";\n";
+    if (has_instance)
+        r += "      v_instance = "+t.instance+";\n";
     if (albedo.vertex.isLineIncluded("depth")){
         r += "      vec4 pos4 = ("+t.model+" * vec4(pos,1.0));\n";
         r += "      float depth = pos4.z / pos4.w;\n";
@@ -99,7 +104,7 @@ ShaderConstructor.createVertexCode = function (properties ,albedo,normal,emissio
     }
 
     if(offset.getOutputVar()){
-        r += "      pos += "+t.normal+" * "+offset.getOutputVar()+";\n";
+        r += "      pos += "+(offset.is_vector ? "" : t.normal+" * ")+offset.getOutputVar()+";\n";
     }
 
 
@@ -152,6 +157,8 @@ ShaderConstructor.createFragmentCode = function (properties, albedo,normal,emiss
         r += t.fragment_varying+" vec3 v_pos;\n";
     if (albedo.fragment.isLineIncluded("v_local_pos"))
         r += t.fragment_varying+" vec3 v_local_pos;\n";
+    if (albedo.fragment.isLineIncluded("v_instance"))
+        r += t.fragment_varying+" float v_instance;\n";
     if (albedo.fragment.isLineIncluded("u_time"))
         r += "uniform float u_time;\n";
     if (albedo.fragment.isLineIncluded("u_frame_time"))

@@ -6,6 +6,10 @@
 function LGraphShader()
 {
     this.uninstantiable = true;
+    // based_on: whose work the graph comes from, an address or any text. It does not change the shader
+    // instances: how many copies of the mesh are drawn, see InstanceID
+    this.properties = { based_on:"", instances:1 };
+    this.options = { instances:{step:1} };
     this.clonable = false;
     this.addShaderInput("albedo","vec3", {vec3:1, vec4:1});
     this.addShaderInput("normal","vec3", {vec3:1, vec4:1}); // tangent space normal, if written
@@ -15,7 +19,7 @@ function LGraphShader()
     this.addShaderInput("alpha","float", {float:1});
     this.addShaderInput("alpha clip","float", {float:1});
     this.addShaderInput("refraction","float", {float:1});
-    this.addShaderInput("vertex offset","float", {float:1});
+    this.addShaderInput("vertex offset","float", LGraphShader.offset_types);
     this.addMaterialInputs();
 
 
@@ -45,6 +49,10 @@ LGraphShader.desc = "Output Main Node";
 LGraphShader.skip_list = true; // every graph has one already
 
 
+// A float moves the vertices along their normal, and a vec3 in any direction, in the space of the object
+LGraphShader.offset_types = {float:1, vec3:1};
+LGraphShader.MAX_INSTANCES = 10000;
+
 // Only for the materials of three.js. New ones have to be added at the end: the links of the graphs are saved by position.
 LGraphShader.material_inputs = [["metalness","float"], ["roughness","float"], ["ao","float"], ["clearcoat","float"],
     ["clearcoat roughness","float"], ["sheen","vec3"], ["sheen roughness","float"], ["iridescence","float"],
@@ -64,6 +72,7 @@ LGraphShader.prototype.onConfigure = function()
     ShaderNode.prototype.onConfigure.call(this);
     var width = this.size[0], height = this.size[1];
     this.addMaterialInputs();
+    this.inputs[8].types = LGraphShader.offset_types; // it only accepted a float
     var size = this.computeSize();
     this.size = [Math.max(width, size[0]), Math.max(height, size[1])];
 }
@@ -161,6 +170,11 @@ LGraphShader.prototype.convertCode = function(slot, code) {
     if(!name)
         return code;
     var type = this.getConnectedType(slot);
+    if(this.inputs[slot].name == "vertex offset" && type == "vec3"){
+        code = code.clone();
+        code.is_vector = true;
+        return code;
+    }
     var is_vector = this.inputs[slot].type == "vec3";
     var converted = name;
     if(is_vector && type == "float")
@@ -180,13 +194,15 @@ LGraphShader.prototype.convertCode = function(slot, code) {
  * Writes the shader of the graph
  * @method generateShader
  * @param {Object} target one of EZShaderLib.targets
- * @return {Object} vertex_code, fragment_code, globals and samplers: [{uniform, name, cube}]. For the node materials of
+ * @return {Object} vertex_code, fragment_code, globals, instances and samplers: [{uniform, name, cube}]. For the node materials of
  *                  three.js, material_code and imports instead of the first two, and samplers also have `color`
  */
 LGraphShader.prototype.generateShader = function(target)
 {
     var that = this;
-    return EZShaderLib.withTarget(target, function(){ return that.assembleShader(); });
+    var shader = EZShaderLib.withTarget(target, function(){ return that.assembleShader(); });
+    shader.instances = Math.min(LGraphShader.MAX_INSTANCES, Math.max(1, Math.round(this.properties.instances) || 1));
+    return shader;
 }
 
 LGraphShader.prototype.assembleMaterial = function() {

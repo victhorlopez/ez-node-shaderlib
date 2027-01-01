@@ -18,6 +18,7 @@ EZShaderLib.targets.three = Object.assign({}, EZShaderLib.glsl, {
         "uniform mat4 projectionMatrix;\n",
     model: "modelMatrix",
     mvp: "projectionMatrix * modelViewMatrix",
+    instance: "float(gl_InstanceID)",
     eye: "cameraPosition",
     output: "frag_color",
 
@@ -71,6 +72,7 @@ EZShaderLib.targets.three = Object.assign({}, EZShaderLib.glsl, {
                 "import * as THREE from 'three';\n\n" +
                 exportTextures(shader) +
                 "// `textures` has a THREE.Texture or THREE.CubeTexture for each uniform of the list above.\n" +
+                getInstancesComment(shader, "// ") +
                 "// Update material.uniforms.u_time.value on each frame, in seconds, if the shader is animated.\n" +
                 "// Colors are written as they are, without tone mapping or conversion to sRGB, like in the editor.\n" +
                 "export function createMaterial(textures = {}) {\n" +

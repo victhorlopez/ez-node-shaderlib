@@ -43,7 +43,7 @@ var PROPERTIES = {
 var FUNCTIONS = ["float", "vec2", "vec3", "vec4", "texture", "cubeTexture", "add", "sub", "mul", "div", "length", "exp", "exp2",
     "sin", "normalize", "cos", "tan", "asin", "acos", "atan", "abs", "sign", "floor", "ceil", "fract", "distance", "dot", "cross",
     "reflect", "mod", "min", "max", "step", "pow", "refract", "mix", "smoothstep", "clamp", "negate", "select", "greaterThan", "lessThan",
-    "dFdx", "dFdy", "fractalNoise", "voronoi", "sceneDistance"];
+    "dFdx", "dFdy", "fwidth", "fractalNoise", "voronoi", "voronoi3", "sceneDistance"];
 
 // Functions that are not in three.js, they are only written if they are used. The same as the ones of glsl_helpers.js, so the
 // patterns do not change with the target.
@@ -111,6 +111,35 @@ var HELPERS = {
         "    });",
         "    return vec3(length(nearest), edge, voronoiHash(cell.add(nearest_cell)).z);",
         "}, { p: 'vec2', time: 'float', jitter: 'float', return: 'vec3' });"
+    ],
+    voronoi3: [
+        "const voronoi3Hash = Fn(([cell]) => {",
+        "    const p = fract(cell.mul(vec3(0.1031, 0.1030, 0.0973))).toVar();",
+        "    p.addAssign(dot(p, p.yxz.add(33.33)));",
+        "    return fract(p.xxy.add(p.yxx).mul(p.zyx));",
+        "}, { cell: 'vec3', return: 'vec3' });",
+        "// x: distance to the nearest point, y: more or less the distance to the edge of the cell, z: random number of the cell",
+        "const voronoi3 = Fn(([p, time, jitter]) => {",
+        "    const cell = floor(p).toVar();",
+        "    const f = fract(p).toVar();",
+        "    const nearest = float(8.0).toVar();",
+        "    const second = float(8.0).toVar();",
+        "    const number = float(0.0).toVar();",
+        "    const range = { start: -1, end: 1, condition: '<=' };",
+        "    Loop(range, range, range, ({ i, j, k }) => {",
+        "        const g = vec3(float(k), float(j), float(i)).toVar();",
+        "        const hash = voronoi3Hash(cell.add(g)).toVar();",
+        "        const d = length(g.add(0.5).add(sin(hash.mul(6.2831853).add(time)).mul(jitter).mul(0.5)).sub(f)).toVar();",
+        "        If(d.lessThan(nearest), () => {",
+        "            second.assign(nearest);",
+        "            nearest.assign(d);",
+        "            number.assign(fract(hash.x.add(hash.y).add(hash.z)));",
+        "        }).Else(() => {",
+        "            second.assign(min(second, d));",
+        "        });",
+        "    });",
+        "    return vec3(nearest, second.sub(nearest).mul(0.5), number);",
+        "}, { p: 'vec3', time: 'float', jitter: 'float', return: 'vec3' });"
     ]
 };
 
@@ -121,6 +150,7 @@ var FRAGMENT_VARIABLES = [
     ["v_coord", [], ["const v_coord = uv();"]],
     ["v_pos", [], ["const v_pos = positionWorld;"]],
     ["v_local_pos", [], ["const v_local_pos = positionLocal;"]],
+    ["v_instance", [], ["const v_instance = float(instanceIndex);"]],
     ["view_dir", ["v_pos"], ["const view_dir = normalize(sub(v_pos, cameraPosition));"]],
     ["depth", [], ["const depth = div(mul(cameraFar, sub(negate(positionView.z), cameraNear)), sub(cameraFar, cameraNear));"]],
     ["normal", [], ["let normal = negateOnBackSide(normalWorldGeometry);"]],
@@ -142,6 +172,7 @@ var VERTEX_VARIABLES = [
     ["v_coord", [], ["const v_coord = uv();"]],
     ["v_pos", [], ["const v_pos = mul(modelWorldMatrix, vec4(positionLocal, 1.0)).xyz;"]],
     ["v_local_pos", [], ["const v_local_pos = positionLocal;"]],
+    ["v_instance", [], ["const v_instance = float(instanceIndex);"]],
     ["view_dir", ["v_pos"], ["const view_dir = normalize(sub(v_pos, cameraPosition));"]],
     ["depth", ["v_pos"], ["const depth = v_pos.z;"]],
     ["normal", [], ["const normal = transformDirection(normalLocal, modelWorldMatrix);"]],
@@ -149,7 +180,7 @@ var VERTEX_VARIABLES = [
     ["reflected_vector", ["normal", "view_dir"], ["const reflected_vector = reflect(view_dir, normal);"]]
 ];
 
-var IMPORTS = FUNCTIONS.concat("mat3", "uniform", "uv", "time", "deltaTime", "positionWorld", "positionView", "positionLocal",
+var IMPORTS = FUNCTIONS.concat("mat3", "uniform", "uv", "time", "deltaTime", "positionWorld", "positionView", "positionLocal", "instanceIndex",
     "normalLocal", "normalWorldGeometry", "negateOnBackSide", "cameraPosition", "cameraNear", "cameraFar", "cameraViewMatrix",
     "cameraProjectionMatrix", "getScreenPosition", "viewportOpaqueMipTexture", "modelWorldMatrix", "transformDirection", "inverseSqrt", "greaterThanEqual", "Fn", "If", "Loop",
     "getViewPosition", "screenUV", "viewportDepthTexture", "cameraProjectionMatrixInverse")
@@ -280,13 +311,15 @@ EZShaderLib.targets["three-nodes"] = {
     {
         return this.declare(type, name, "add(" + uv + ",mul(vec2(" + dx + "," + dy + ")," + time + "))");
     },
-    noise: function(name, uv, scale, octaves, time)
+    noise: function(name, uv, scale, octaves, time, type)
     {
+        if(type == "vec3")
+            return this.declare("float", name, "fractalNoise(add(mul(" + uv + "," + scale + "),vec3(0.0,0.0," + time + "))," + octaves + ")");
         return this.declare("float", name, "fractalNoise(vec3(mul(" + uv + "," + scale + ")," + time + ")," + octaves + ")");
     },
-    voronoi: function(name, uv, scale, time, jitter)
+    voronoi: function(name, uv, scale, time, jitter, type)
     {
-        return this.declare("vec3", name, "voronoi(mul(" + uv + "," + scale + ")," + time + "," + jitter + ")");
+        return this.declare("vec3", name, (type == "vec3" ? "voronoi3" : "voronoi") + "(mul(" + uv + "," + scale + ")," + time + "," + jitter + ")");
     },
     heightToNormal: function(name, height, next_x, next_y, strength, is_vertex)
     {
@@ -418,8 +451,8 @@ EZShaderLib.targets["three-nodes"] = {
             var vertex_lines = getLines(vertex);
             var vertex_stage = writeStage(VERTEX_VARIABLES, vertex_lines, [vars["vertex offset"]]);
             checkExpression(vars["vertex offset"], checkCode(vertex_lines, known.concat(vertex_stage.names)));
-            code = code.concat("{ // vertex shader", vertex_stage.code.concat("material.positionNode = add(positionLocal, mul(normalLocal, " +
-                vars["vertex offset"] + "));").map(function(line){ return "    " + line; }), "}");
+            var offset = codes["vertex offset"].is_vector ? vars["vertex offset"] : "mul(normalLocal, " + vars["vertex offset"] + ")";
+            code = code.concat("{ // vertex shader", vertex_stage.code.concat("material.positionNode = add(positionLocal, " + offset + ");").map(function(line){ return "    " + line; }), "}");
         }
         if(uniforms.length)
             code.push("material.uniforms = { " + uniforms.map(function(uniform){ return uniform[0]; }).join(", ") + " };");
@@ -509,6 +542,7 @@ EZShaderLib.targets["three-nodes"] = {
                 "//   const material = createMaterial(await loadTextures(urls));\n" :
                 "//   const material = createMaterial();\n") +
                 "//   scene.add(new THREE.Mesh(geometry, material));\n" +
+                getInstancesComment(shader, "//\n// ") +
                 "//\n" +
                 "// It needs WebGPURenderer, that also works in browsers with only WebGL 2. With WebGLRenderer, add this first:\n" +
                 "//   import { WebGLNodesHandler } from 'three/addons/tsl/WebGLNodesHandler.js';\n" +

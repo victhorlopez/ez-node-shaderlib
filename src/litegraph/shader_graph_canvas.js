@@ -72,6 +72,7 @@ ShaderGraphCanvas.prototype.drawNode = function(node, ctx)
     this.drawNodeSlots(node, ctx);
     if(node.drawPreview)
         node.drawPreview(ctx, this);
+    this.drawTypeLabel(node, ctx); // node_types.js
     if(!node.isInputUsed || node.flags.collapsed)
         return;
     ctx.save();

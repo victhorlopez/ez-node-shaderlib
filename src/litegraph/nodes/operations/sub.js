@@ -1,4 +1,5 @@
 import { LiteGraph } from '../../helpers.js';
+import { setTitleSymbol } from '../../title_symbol.js';
 import { LGraphOperation } from './operation.js';
 
 function LGraphSubOp()
@@ -18,4 +19,5 @@ LGraphSubOp.desc = "A minus B";
 
 
 LiteGraph.extendClass(LGraphSubOp,LGraphOperation);
+setTitleSymbol(LGraphSubOp, [[-1, 0, 1, 0]]);
 LiteGraph.registerShaderNodeType("math/"+LGraphSubOp.title, LGraphSubOp);

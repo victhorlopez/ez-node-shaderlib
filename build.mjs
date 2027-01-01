@@ -123,6 +123,7 @@ const bundles = [
             'src/litegraph/nodes/materials/material.js',
             'src/litegraph/nodes/materials/material_mix.js',
             'src/litegraph/nodes/tools/reroute.js',
+            'src/litegraph/node_help.js',
         ],
     },
 ];

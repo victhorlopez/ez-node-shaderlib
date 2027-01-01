@@ -7,7 +7,7 @@ function LGraphDepth()
 }
 
 LGraphDepth.title = "Depth";
-LGraphDepth.desc = "Depth of the pixel";
+LGraphDepth.desc = "Distance from the camera to the surface";
 
 LGraphDepth.prototype.onExecute = function()
 {

@@ -22,7 +22,7 @@ function writeWaves(w, position, time, p)
     var place = w.op("vec2", "*", position + ".xz", number(getFrequency(p)));
     var moment = w.op("float", "*", time, number(p.Speed));
     return ["vec4", w.target.call("waves", [place, moment, Math.round(clamp(p.Waves, 1, 32)).toFixed(1), number(p.Direction * Math.PI / 180),
-        number(clamp(p.Spread, 0, 1) * Math.PI), number(Math.max(0.01, Number(p.Sharpness) || 0)), number(p.Pull), number(clamp(p.Detail, 0.01, 1))], "vec2")];
+        number(clamp(p.Spread, 0, 1) * Math.PI), number(Math.max(0.01, Number(p.Sharpness) || 0)), number(p.Pull), number(clamp(p.Detail, 0.01, 1)), number(clamp(p.Variation, 0, 1))], "vec2")];
 }
 
 function writeOffset(w, waves, p)
@@ -53,7 +53,8 @@ function LGraphWaves()
                         Spread:0.4,
                         Sharpness:1.0,
                         Pull:0.4,
-                        Detail:0.82 };
+                        Detail:0.82,
+                        Variation:0.0 }; // the graphs that do not have it are as they were
     this.options = {    Size:{min:0.001, step:0.1},
                         Height:{step:0.01},
                         Speed:{step:0.1},
@@ -62,7 +63,8 @@ function LGraphWaves()
                         Spread:{min:0, max:1, step:0.01},
                         Sharpness:{min:0.01, step:0.1},
                         Pull:{min:0, max:1, step:0.01},
-                        Detail:{min:0.01, max:1, step:0.01}
+                        Detail:{min:0.01, max:1, step:0.01},
+                        Variation:{min:0, max:1, step:0.05}
     };
     this.shader_piece = new PFormula("waves", writeWaves, "waves");
     this.offset_piece = new PFormula("waves_offset", writeOffset);

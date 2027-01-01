@@ -129,8 +129,10 @@ EZShaderLib.glsl_helpers = {
     // Sum of waves that are sharper at the top, each one smaller than the one before and in another direction. Each one also moves the
     // place where the next ones are read, by `pull`, so the small ones gather around the large ones. dp_dx and dp_dy are how much that
     // place changes with p: with them the slope is exact.
+    // With `variation` each wave also changes its size and its rhythm from place to place, along `side` and across it, a direction
+    // of its own. So they do not meet again in the same way, and no pattern is seen from far.
     // x: height in 0..1, yz: how much it changes with p, w: 1 in the crests
-    waves: "vec4 waves(vec2 p, float time, float count, float direction, float spread, float sharpness, float pull, float detail) {\n" +
+    waves: "vec4 waves(vec2 p, float time, float count, float direction, float spread, float sharpness, float pull, float detail, float variation) {\n" +
         "      vec2 dp_dx = vec2(1.0, 0.0);\n" +
         "      vec2 dp_dy = vec2(0.0, 1.0);\n" +
         "      vec4 sum = vec4(0.0);\n" +
@@ -141,16 +143,26 @@ EZShaderLib.glsl_helpers = {
         "            if (float(i) >= count) break;\n" +
         "            float angle = direction + spread * (fract(float(i) * 0.618034 + 0.5) * 2.0 - 1.0);\n" +
         "            vec2 dir = vec2(cos(angle), sin(angle));\n" +
-        "            float phase = dot(dir, p) * frequency - time * sqrt(frequency) + float(i) * 2.4;\n" +
+        "            vec2 side = vec2(cos(float(i) * 2.4), sin(float(i) * 2.4));\n" +
+        "            vec2 across = vec2(-side.y, side.x) * 0.23 * frequency;\n" +
+        "            side *= 0.17 * frequency;\n" +
+        "            vec2 place = vec2(dot(side, p), dot(across, p)) + float(i) * vec2(5.3, 3.7);\n" +
+        "            vec2 ps = sin(place);\n" +
+        "            vec2 pc = cos(place);\n" +
+        "            vec2 drift_x = vec2(dot(side, dp_dx), dot(across, dp_dx));\n" +
+        "            vec2 drift_y = vec2(dot(side, dp_dy), dot(across, dp_dy));\n" +
+        "            float size = 1.0 + 0.7 * variation * ps.x * ps.y;\n" +
+        "            float phase = dot(dir, p) * frequency - time * sqrt(frequency) + float(i) * 2.4 + 2.0 * variation * (pc.x + pc.y);\n" +
         "            float s = sin(phase);\n" +
         "            float c = cos(phase);\n" +
-        "            float shape = weight * exp(sharpness * (s - 1.0));\n" +
+        "            float shape = weight * size * exp(sharpness * (s - 1.0));\n" +
         "            float bend = shape * (sharpness * c * c - s);\n" +
-        "            vec2 slope = frequency * vec2(dot(dir, dp_dx), dot(dir, dp_dy));\n" +
-        "            sum += vec4(shape, sharpness * c * shape * slope, -bend);\n" +
+        "            vec2 slope = frequency * vec2(dot(dir, dp_dx), dot(dir, dp_dy)) - 2.0 * variation * vec2(dot(ps, drift_x), dot(ps, drift_y));\n" +
+        "            vec2 growth = shape / size * 0.7 * variation * vec2(dot(pc * ps.yx, drift_x), dot(pc * ps.yx, drift_y));\n" +
+        "            sum += vec4(shape, sharpness * c * shape * slope + growth, -bend);\n" +
         "            p -= dir * pull * c * shape;\n" +
-        "            dp_dx -= dir * pull * bend * slope.x;\n" +
-        "            dp_dy -= dir * pull * bend * slope.y;\n" +
+        "            dp_dx -= dir * pull * (bend * slope.x + c * growth.x);\n" +
+        "            dp_dy -= dir * pull * (bend * slope.y + c * growth.y);\n" +
         "            total += weight;\n" +
         "            frequency *= 1.18;\n" +
         "            weight *= detail;\n" +

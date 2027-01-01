@@ -527,13 +527,17 @@ ShaderGraph.prototype.clear = function()
     this.globals = {}; // for the global vars in shaders
     this.materials = {}; // other graphs that are used in this one, see material_expansion.js
     this.shader_output = null;
+    this.kind = "material"; // see graph_kinds.js. configure replaces it too
     this.material = EZShaderLib.targets["three-nodes"].default_material; // configure replaces it if it is saved
     LGraph.prototype.clear.call(this);
 };
 
 ShaderGraph.prototype.onSerialize = function(data)
 {
-    data.material = this.material;
+    if(this.kind == "postprocess")
+        data.kind = this.kind;
+    else
+        data.material = this.material;
     var materials = this.getUsedMaterials();
     if(Object.keys(materials).length)
         data.materials = materials;
@@ -674,13 +678,68 @@ ShaderGraph.prototype.loadFromURL = function(url, on_pre_configure, on_complete)
  * Writes the shader of the graph for a target, without changing the one in graph.shader_output
  * @method generateShader
  * @param {Object} target one of EZShaderLib.targets
- * @return {Object} the shader, null if there is no Output node
+ * @return {Object} the shader, null if there is no output node
  */
 ShaderGraph.prototype.generateShader = function(target)
 {
-    var output = this.findNodesByType("core/Output")[0];
+    var output = this.getOutputNode();
     return output ? output.generateShader(target) : null;
 };
+
+/**
+ * What a graph makes: the material of a mesh, or a post-process, that changes the image of the whole scene. It is saved in
+ * graph.kind, and without it a graph is a material. Each kind has its own output node, and some nodes only work in one of them.
+ */
+(function(){
+
+var KINDS = {
+    material: {output: "core/Output"},
+    postprocess: {output: "postprocess/ScreenOutput"}
+};
+
+// They read the mesh, and the image of the scene has none
+var ONLY_MATERIAL = {};
+["core/Output", "constants/InstanceID", "coordinates/CameraToPixelWS", "coordinates/Depth", "coordinates/FrontFacing", "coordinates/InstanceGrid",
+    "coordinates/NormalLocal", "coordinates/PixelNormalWS", "coordinates/SceneDepth", "coordinates/VertexPositionLocal", "coordinates/VertexPositionWS",
+    "math/Fresnel", "math/NormalBlend", "procedural/HeightToNormal", "texture/Triplanar"].forEach(function(type){ ONLY_MATERIAL[type] = true; });
+
+ShaderGraph.kinds = Object.keys(KINDS);
+
+/**
+ * If a type of node can be used in a kind of graph
+ * @method acceptsNode
+ * @param {String} kind one of ShaderGraph.kinds
+ * @param {String} type
+ */
+ShaderGraph.acceptsNode = function(kind, type)
+{
+    if(kind == "postprocess")
+        return !ONLY_MATERIAL[type] && type.indexOf("materials/") != 0;
+    return type.indexOf("postprocess/") != 0;
+};
+
+// The type of the output node of a kind
+ShaderGraph.getOutputType = function(kind)
+{
+    return (KINDS[kind] || KINDS.material).output;
+};
+
+// null if the graph does not have it
+ShaderGraph.prototype.getOutputNode = function()
+{
+    return this.findNodesByType(ShaderGraph.getOutputType(this.kind))[0] || null;
+};
+
+// A file or a paste can have nodes that are not for this kind. It is better to say it than to give another image
+ShaderGraph.prototype.checkKind = function()
+{
+    var kind = this.kind;
+    var node = this.getShaderNodes().filter(function(node){ return !ShaderGraph.acceptsNode(kind, node.type); })[0];
+    if(node)
+        throw new Error(node.type.split("/").pop() + " only works in a " + (kind == "postprocess" ? "material" : "post-process"));
+};
+
+})();
 
 /**
  * Materials inside other graphs. The graph has a copy of each one in `materials`, as {name: {source, graph}}, and its Material
@@ -1979,7 +2038,7 @@ ShaderGraphCanvas.prototype.getNodeMenuOptions = function(node)
 
 // They have the same value everywhere, or show it already
 var WITHOUT_PREVIEW = {};
-["core/Output", "constants/Color", "constants/Number", "constants/FrameTime", "constants/Time", "constants/InstanceID",
+["core/Output", "postprocess/ScreenOutput", "postprocess/ScreenSize", "constants/Color", "constants/Number", "constants/FrameTime", "constants/Time", "constants/InstanceID",
     "constants/ConstVec2", "constants/ConstVec3", "constants/ConstVec4", "coordinates/InstanceGrid",
     "coordinates/Depth", "coordinates/FrontFacing", "texture/TextureSample", "texture/TextureSampleCube", "materials/Material", "materials/MaterialMix",
     "materials/Convert", "materials/MeshNormal", "tools/Reroute"].forEach(function(type){ WITHOUT_PREVIEW[type] = true; });
@@ -1991,6 +2050,7 @@ var ICON = 12;
 var NEEDS_MESH = /\b(v_pos|v_local_pos|v_local_normal|view_dir|half_dir|normal|pixel_normal_ws|reflected_vector|TBN|depth)\b/;
 var NEEDS_SURFACE = /\bsceneDistance\b/;
 var NEEDS_SCENE = /\b(sceneDistance|sceneCameraDistance|sceneLinearDepth)\b/;
+var NEEDS_IMAGE = /\b(screenColor|screenPixels|screenDistance|screenLinearDepth)\b/;
 var NEEDS_TIME = /\b(u_time|u_frame_time)\b/;
 
 //*********************************************************************************
@@ -2153,11 +2213,14 @@ function generatePreview(graph, node, colors, slot)
     code = code.clone();
     code.output_var = EZShaderLib.convertType(code.getOutputVar(), type, "vec3");
 
-    var shader = EZShaderLib.target.createPreview(code);
+    var is_image = NEEDS_IMAGE.test(text); // it reads the scene, like the post-process where it is
+    var shader = is_image ? EZShaderLib.target.createPostProcess(code) : EZShaderLib.target.createPreview(code);
     shader.globals = graph.globals;
     shader.instances = 1;
     var needs_mesh = NEEDS_MESH.test(text);
-    if(NEEDS_SCENE.test(text))
+    if(is_image)
+        shader.shape = "image";
+    else if(NEEDS_SCENE.test(text))
         shader.shape = needs_mesh || NEEDS_SURFACE.test(text) ? "scene" : "screen";
     else
         shader.shape = needs_mesh ? "sphere" : "plane";
@@ -2184,7 +2247,8 @@ function generatePreview(graph, node, colors, slot)
  * @param {Object} target one of EZShaderLib.targets
  * @return {Object} by id of the node, the same as generateShader, with `shape` and `is_animated`. The nodes that do not have a value
  *                  are not there. The shape is "plane" or "sphere", and for what reads the depth of the scene, "scene", the mesh of
- *                  the material in its place, or "screen", everything that the camera sees
+ *                  the material in its place, or "screen", everything that the camera sees.
+ *                  "image" is not a material, it is a post-process, for what reads the image of the scene
  */
 ShaderGraph.prototype.generatePreviews = function(target)
 {
@@ -3753,6 +3817,7 @@ LGraphShader.prototype.getChannels = function()
  */
 LGraphShader.prototype.generateShader = function(target)
 {
+    this.graph.checkKind();
     var expanded = this.graph.expandMaterials(target);
     if(expanded)
         return expanded.findNodesByType("core/Output")[0].generateShader(target);
@@ -6353,6 +6418,134 @@ LGraphMaterialMix.prototype.onDrawBackground = function()
 
 LiteGraph.registerShaderNodeType("materials/"+LGraphMaterialMix.title, LGraphMaterialMix);
 
+var scene_color_piece = new PProcedural("scene_color", "sceneColor", null, {v_coord:1});
+
+// The code of a node that reads the scene where its first input says, or in the same place without it
+function getSceneCode(node, piece, name, args, scope)
+{
+    var uvs = node.getInputCode(0);
+    var code = piece.getCode({out_var:node.getVarName(name), args:[uvs ? uvs.getOutputVar() : "v_coord"].concat(args), scope:scope, order:node.order});
+    if(uvs)
+        code.merge(uvs);
+    return code;
+}
+
+function LGraphSceneColor()
+{
+    this.addShaderOutput("color","vec4", {vec4:1});
+    this.addShaderInput("UVs","vec2", {vec2:1});
+}
+
+LGraphSceneColor.title = "SceneColor";
+LGraphSceneColor.desc = "The image before this effect: the scene, or what the effect before this one gives";
+
+LGraphSceneColor.prototype.processInputCode = function(scope)
+{
+    this.codes[0] = getSceneCode(this, scene_color_piece, "scene_color", [], scope);
+}
+
+LiteGraph.registerShaderNodeType("postprocess/"+LGraphSceneColor.title, LGraphSceneColor);
+
+var scene_distance_piece = new PProcedural("scene_distance", "sceneDistanceAt", null, {v_coord:1});
+
+// SceneDepth is for a surface, and it only reads what is behind it. This one can look at other places, to find the edges
+function LGraphSceneDistance()
+{
+    this.addShaderOutput("distance","float", {float:1});
+    this.addShaderInput("UVs","vec2", {vec2:1});
+    this.properties = { mode:"From camera" };
+    this.options = { mode:{multichoice:Object.keys(LGraphSceneDistance.modes)} };
+}
+
+// What the targets call them
+LGraphSceneDistance.modes = {"From camera": "camera", "Camera 0-1": "linear"};
+
+LGraphSceneDistance.title = "SceneDistance";
+LGraphSceneDistance.desc = "How far is what is seen. From camera: the distance to the camera, straight ahead. Camera 0-1: the same, from the nearest to the farthest that the camera sees";
+
+LGraphSceneDistance.prototype.processInputCode = function(scope)
+{
+    this.codes[0] = getSceneCode(this, scene_distance_piece, "scene_distance", [LGraphSceneDistance.modes[this.properties.mode] || "camera"], scope);
+}
+
+LiteGraph.registerShaderNodeType("postprocess/"+LGraphSceneDistance.title, LGraphSceneDistance);
+
+// The Output of a post-process
+function LGraphScreenOutput()
+{
+    this.uninstantiable = true;
+    this.clonable = false;
+    this.properties = { based_on:"" }; // the same as in Output
+    this.addShaderInput("color","vec3", {float:1, vec3:1, vec4:1});
+    this.size = [Math.max(125, this.size[0]), this.size[1]];
+}
+
+LGraphScreenOutput.title = "ScreenOutput";
+LGraphScreenOutput.desc = "The image: what is connected here is what is seen in the screen";
+LGraphScreenOutput.skip_list = true; // every post-process has one already
+
+// How the code of an input and the images are read is the same as in Output
+["getFullCode", "sortPathByOrder", "convertCode", "getSamplers", "findColorTextures", "isColorTexture", "onExecute"].forEach(function(name){
+    LGraphScreenOutput.prototype[name] = LGraphShader.prototype[name];
+});
+
+/**
+ * Writes the shader of the graph
+ * @method generateShader
+ * @param {Object} target one of EZShaderLib.targets, that has to have createPostProcess
+ * @return {Object} material_code, imports, globals and samplers, see createPostProcess in three_nodes.js
+ */
+LGraphScreenOutput.prototype.generateShader = function(target)
+{
+    if(!target.createPostProcess)
+        throw new Error("A post-process only works with node materials");
+    this.graph.checkKind();
+    var expanded = this.graph.expandMaterials(target);
+    if(expanded)
+        return expanded.getOutputNode().generateShader(target);
+
+    var that = this;
+    this.graph.updateVarNames();
+    return EZShaderLib.withTarget(target, function(){
+        var code = that.getFullCode(0, CodePiece.FRAGMENT, 0);
+        var shader = target.createPostProcess(code);
+        shader.globals = that.graph.globals;
+        shader.instances = 1;
+        shader.samplers = that.getSamplers(shader.uniforms);
+        var colors = {};
+        that.findColorTextures(that, 0, colors, {});
+        shader.samplers.forEach(function(sampler){ sampler.color = that.isColorTexture(sampler.uniform, !!colors[sampler.uniform]); });
+        return shader;
+    });
+}
+
+LiteGraph.registerShaderNodeType("postprocess/"+LGraphScreenOutput.title, LGraphScreenOutput);
+
+var screen_size_piece = new PProcedural("screen_size", "screenSize");
+
+function LGraphScreenSize()
+{
+    this.addShaderOutput("size","vec2", {vec2:1});
+    this.addShaderOutput("pixel","vec2", {vec2:1});
+    this.addShaderOutput("aspect","float", {float:1});
+}
+
+LGraphScreenSize.title = "ScreenSize";
+LGraphScreenSize.desc = "The size of the image in pixels, the size of one pixel in texture coordinates, and how many times wider than high it is";
+
+LGraphScreenSize.prototype.processInputCode = function(scope)
+{
+    var name = this.getVarName("screen_size");
+    var code = screen_size_piece.getCode({out_var:name, args:[], scope:scope, order:this.order});
+    this.codes = [name, name + "_x", name + "_y"].map(function(output){
+        var result = code.clone();
+        result.output_var = output;
+        return result;
+    });
+}
+
+LiteGraph.registerShaderNodeType("postprocess/"+LGraphScreenSize.title, LGraphScreenSize);
+
 /**
  * A point of a link, to take it around other nodes or to divide it near where it is used. It accepts any type, also materials.
  * It is not in the shader: what it is connected to is used instead, see ShaderGraph.bypassReroutes.
@@ -6791,6 +6984,24 @@ addHelp("texture/Triplanar", {use: "An image on any mesh without seams or stretc
         sharpness: "how fast it goes from one side to the next one: 1 is very soft and 32 is a hard edge",
         is_global: IS_GLOBAL, global_name: GLOBAL_NAME
     }});
+
+//*********************************************************************************
+// Post-process
+//*********************************************************************************
+
+addHelp("postprocess/ScreenOutput", {
+    use: "The image that is seen. Every post-process has exactly one. The colors are linear, and the tone mapping of the scene comes after it, so they can be more than 1",
+    inputs: [["color", "the new color of each pixel, a vec3 or a vec4. The image does not change without a link"]],
+    properties: {based_on: "whose work it comes from, an address or any text"}});
+addHelp("postprocess/SceneColor", {use: "The start of almost every post-process. To move, repeat or blur the image, change the coordinates: with several of these nodes, each one a bit further, the pixels around can be compared or mixed",
+    inputs: [["UVs", "where to read it, from 0, 0 at the bottom left to 1, 1 at the top right. The same pixel without a link"]],
+    outputs: [["color", "a vec4. The light can be more than 1"]]});
+addHelp("postprocess/ScreenSize", {use: "For what is measured in pixels: multiply `pixel` by a number and add it to the coordinates to read the pixels around. With `aspect`, circles are round and squares are square in any screen",
+    outputs: [["size", "in pixels, a vec2"], ["pixel", "the size of one pixel in texture coordinates, a vec2"], ["aspect", "the width divided by the height"]]});
+addHelp("postprocess/SceneDistance", {use: "For fog, for what depends on how far things are, and for outlines: there is an edge where it is very different in the pixels around",
+    inputs: [["UVs", "where to read it, as in SceneColor. The same pixel without a link"]],
+    outputs: [["distance", "a number"]],
+    properties: {mode: "`From camera` is in units, the meshes measure about 1. `Camera 0-1` goes from the nearest to the farthest that the camera sees, and it is very small in most scenes"}});
 
 //*********************************************************************************
 // Materials and tools

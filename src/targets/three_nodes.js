@@ -325,6 +325,72 @@ function getConstantValue(type, value)
     return type == "float" ? String(numbers[0]) : "new THREE.Vector" + numbers.length + "(" + numbers.join(", ") + ")";
 }
 
+// A post-process has no mesh: it is drawn over the whole screen
+var SCREEN_VARIABLES = [
+    ["u_time", [], ["const u_time = time;"]],
+    ["u_frame_time", [], ["const u_frame_time = deltaTime;"]],
+    ["v_coord", [], ["const v_coord = vec2(screenUV.x, screenUV.y.oneMinus()); // from the bottom"]],
+    ["screen_pos", [], ["const screen_pos = vec2(screenUV.x, screenUV.y.oneMinus());"]]
+];
+// How it reads the scene, only what is used. The coordinates of the graph start at the bottom, and the ones of three.js at the top.
+var SCREEN_FUNCTIONS = {
+    screenColor: ["const screenColor = (p) => input.sample(vec2(p.x, p.y.oneMinus()));"],
+    screenPixels: ["const screenPixels = () => vec2(screenSize);"],
+    screenDistance: [
+        "// from the camera to what is seen, straight ahead",
+        "const screenDistance = (p) => {",
+        "    const point = vec2(p.x, p.y.oneMinus());",
+        "    return getViewPosition(point, depth.sample(point).x, projection_inverse).z.negate();",
+        "};"
+    ],
+    screenLinearDepth: ["const screenLinearDepth = (p) => screenDistance(p).sub(near).div(far.sub(near));"]
+};
+var MESH_VARIABLES = /^(v_pos|v_local_pos|v_instance|v_local_normal|view_dir|depth|normal|TBN|pixel_normal_ws|reflected_vector|negateOnBackSide|modelWorldMatrix|frontFacing|sceneDistance|sceneCameraDistance|sceneLinearDepth) does not exist/;
+
+// What the headers of some pieces declare: samplers {name: glsl type}, and uniforms [[name, value in javascript]]
+function readUniforms(pieces)
+{
+    var samplers = {}, uniforms = [], declared = [];
+    pieces.forEach(function(piece){
+        var header = piece.getHeader();
+        Object.keys(header).forEach(function(id){
+            var parts = /^uniform (\w+) ([A-Za-z_]\w*)(?: = (.*))?;\s*$/.exec(header[id]);
+            if(!parts)
+                throw new Error("Not a valid uniform: " + header[id]);
+            var type = parts[1], name = parts[2];
+            if(samplers[name] || declared.indexOf(name) != -1)
+                return;
+            if(/^sampler/.test(type)){
+                samplers[name] = type;
+            } else {
+                declared.push(name);
+                uniforms.push([name, getConstantValue(type, parts[3])]);
+            }
+        });
+    });
+    return {samplers: samplers, uniforms: uniforms, declared: declared};
+}
+
+function declareUniforms(samplers, uniforms)
+{
+    return Object.keys(samplers).map(function(name){
+        return "const " + name + " = textures." + name + " || new THREE." + (samplers[name] == "samplerCube" ? "CubeTexture" : "Texture") + "();";
+    }).concat(uniforms.map(function(uniform){ return "const " + uniform[0] + " = uniform(" + uniform[1] + ");"; }));
+}
+
+// The functions of HELPERS that the code uses, before it
+function addHelpers(code)
+{
+    var used = getWords(code.join("\n"));
+    if(used.ridgedNoise || used.turbulentNoise)
+        used.fractalNoise = true; // they use its gradientNoise
+    Object.keys(HELPERS).reverse().forEach(function(name){
+        if(used[name])
+            code = HELPERS[name].concat(code);
+    });
+    return code;
+}
+
 EZShaderLib.targets["three-nodes"] = {
     label: "three.js",
     has_branches: false,
@@ -434,6 +500,15 @@ EZShaderLib.targets["three-nodes"] = {
             return this.declare("float", name, mode == "linear" ? "1.0" : "1000.0");
         return this.declare("float", name, {camera: "sceneCameraDistance()", linear: "sceneLinearDepth()"}[mode] || "sceneDistance()");
     },
+    // Only in a post-process
+    sceneColor: function(name, uv) { return this.declare("vec4", name, "screenColor(" + uv + ")"); },
+    // the names end like the ones of other nodes with several values, see isMadeFrom in shader_graph.js
+    screenSize: function(name)
+    {
+        return this.declare("vec2", name, "screenPixels()") + this.declare("vec2", name + "_x", "div(vec2(1.0,1.0)," + name + ")") +
+            this.declare("float", name + "_y", "div(" + name + ".x," + name + ".y)");
+    },
+    sceneDistanceAt: function(name, uv, mode) { return this.declare("float", name, (mode == "linear" ? "screenLinearDepth(" : "screenDistance(") + uv + ")"); },
     frontFacing: function(name, is_vertex) { return this.declare("float", name, is_vertex ? "1.0" : "select(frontFacing,1.0,0.0)"); },
     worldNormal: function(normal, is_vertex)
     {
@@ -452,13 +527,14 @@ EZShaderLib.targets["three-nodes"] = {
         return "vec4(" + EZShaderLib.toLinear(rgba).map(function(value){ return value.toFixed(5); }).join(",") + ")";
     },
 
-    // The material has the uniforms in live_values, in the order of `values`
+    // The material, or the node of a post-process, has the uniforms in live_values, in the order of `values`
     createLive: function(shader)
     {
         var values = [];
+        var start = shader.is_postprocess ? /^const input = / : /^const material = /;
         var is_material = false; // before it there are only the functions of HELPERS
         var lines = shader.material_code.split("\n").map(function(line){
-            is_material = is_material || /^const material = /.test(line);
+            is_material = is_material || start.test(line);
             if(!is_material || !/^\s*(const \w+|normal) = /.test(line))
                 return line;
             if(/ = uniform\(/.test(line)) // it gets its value from the globals
@@ -468,14 +544,73 @@ EZShaderLib.targets["three-nodes"] = {
         if(!values.length)
             return Object.assign({}, shader, {material_code: lines.join("\n"), values: values});
         var names = values.map(function(value, i){ return "live_" + i; });
-        lines.splice(lines.findIndex(function(line){ return /^const material = /.test(line); }) + 1, 0,
-            "const [" + names.join(", ") + "] = Array.from({ length: " + names.length + " }, () => uniform(0));",
-            "material.live_values = [" + names.join(", ") + "];");
+        lines.splice(lines.findIndex(function(line){ return start.test(line); }) + 1, 0,
+            "const [" + names.join(", ") + "] = Array.from({ length: " + names.length + " }, () => uniform(0));");
+        lines.push((shader.is_postprocess ? "effect" : "material") + ".live_values = [" + names.join(", ") + "];");
         return Object.assign({}, shader, {
             material_code: lines.join("\n"),
             imports: shader.imports.indexOf("uniform") == -1 ? shader.imports.concat("uniform") : shader.imports,
             values: values
         });
+    },
+
+    /**
+     * Writes a function body that makes the node of a post-process
+     * @param {ShaderCode} code the one of the color, without an output variable the image does not change
+     * @return {Object} the same as createShader, with is_postprocess
+     */
+    createPostProcess: function(code)
+    {
+        var fragment = new CodePiece();
+        fragment.merge(code.fragment);
+        var found = readUniforms([fragment]);
+        var color = code.getOutputVar() ? code.getOutputVar() + ".xyz" : "input.xyz";
+        var functions = fragment.writeCalls(false);
+        var lines = getLines(fragment);
+        var stage = writeStage(SCREEN_VARIABLES, functions, lines, [color]);
+        try {
+            var names = checkCode(lines, checkFunctions(functions, Object.keys(found.samplers).concat(found.declared, stage.names, Object.keys(SCREEN_FUNCTIONS), "input")));
+            checkExpression(color, names);
+        } catch(error) {
+            throw MESH_VARIABLES.test(error.message) ? new Error("A post-process has no mesh, so it can not use its position or its normals") : error;
+        }
+
+        var used = getWords(stage.code.join("\n"));
+        used.screenDistance = used.screenDistance || used.screenLinearDepth;
+        var before = ["const input = convertToTexture(color);"];
+        if(used.screenDistance)
+            before.push("const depth = scenePass.getTextureNode('depth');", "const projection_inverse = uniform(camera.projectionMatrixInverse);");
+        if(used.screenLinearDepth)
+            before.push("const near = reference('near', 'float', camera);", "const far = reference('far', 'float', camera);");
+        Object.keys(SCREEN_FUNCTIONS).forEach(function(name){
+            if(used[name])
+                before = before.concat(SCREEN_FUNCTIONS[name]);
+        });
+
+        var result = before.concat(declareUniforms(found.samplers, found.uniforms), stage.code, "const effect = vec4(" + color + ", input.a);");
+        if(found.uniforms.length)
+            result.push("effect.uniforms = { " + found.uniforms.map(function(uniform){ return uniform[0]; }).join(", ") + " };");
+        var material_code = addHelpers(result).join("\n");
+        var words = getWords(material_code);
+        return {
+            is_postprocess: true,
+            material_code: material_code,
+            imports: IMPORTS.concat("convertToTexture", "reference", "screenSize").filter(function(name){ return words[name]; }),
+            uniforms: found.samplers
+        };
+    },
+
+    /**
+     * Runs the code of a post-process
+     * @param {Object} scenePass pass(scene, camera) of three.js, for the depth
+     * @param {Object} camera the one of the pass
+     * @param {Object} color the node of the image to change: the pass, or another effect
+     * @return {Object} the node with the new color
+     */
+    createEffect: function(shader, THREE, TSL, textures, scenePass, camera, color)
+    {
+        var create = Function.apply(null, ["THREE", "textures", "scenePass", "camera", "color"].concat(shader.imports, shader.material_code + "\nreturn effect;"));
+        return create.apply(null, [THREE, textures, scenePass, camera, color].concat(shader.imports.map(function(name){ return TSL[name]; })));
     },
 
     createPreview: function(code) { return this.createShader("basic", {albedo: code}); },
@@ -503,24 +638,8 @@ EZShaderLib.targets["three-nodes"] = {
         });
 
         // uniforms
-        var samplers = {}, uniforms = [], declared = [];
-        [fragment, vertex].forEach(function(piece){
-            var header = piece.getHeader();
-            Object.keys(header).forEach(function(id){
-                var parts = /^uniform (\w+) ([A-Za-z_]\w*)(?: = (.*))?;\s*$/.exec(header[id]);
-                if(!parts)
-                    throw new Error("Not a valid uniform: " + header[id]);
-                var type = parts[1], name = parts[2];
-                if(samplers[name] || declared.indexOf(name) != -1)
-                    return;
-                if(/^sampler/.test(type)){
-                    samplers[name] = type;
-                } else {
-                    declared.push(name);
-                    uniforms.push([name, getConstantValue(type, parts[3])]);
-                }
-            });
-        });
+        var found = readUniforms([fragment, vertex]);
+        var samplers = found.samplers, uniforms = found.uniforms, declared = found.declared;
         if(vars["alpha clip"])
             uniforms.push(["u_alpha_threshold", "0.5"]);
         var known = Object.keys(samplers).concat(declared);
@@ -573,11 +692,7 @@ EZShaderLib.targets["three-nodes"] = {
             checkExpression(values[name], names);
 
         var code = ["const material = new THREE." + material.type + "();"];
-        Object.keys(samplers).forEach(function(name){
-            code.push("const " + name + " = textures." + name + " || new THREE." + (samplers[name] == "samplerCube" ? "CubeTexture" : "Texture") + "();");
-        });
-        uniforms.forEach(function(uniform){ code.push("const " + uniform[0] + " = uniform(" + uniform[1] + ");"); });
-        code = code.concat(stage.code, assigned);
+        code = code.concat(declareUniforms(samplers, uniforms), stage.code, assigned);
 
         if(vars["vertex offset"]){
             var vertex_functions = vertex.writeCalls(true);
@@ -594,14 +709,7 @@ EZShaderLib.targets["three-nodes"] = {
         if((used.sceneDistance || used.sceneCameraDistance || used.sceneLinearDepth) && !vars.refraction && !vars.transmission)
             code.push("material.backdropNode = vec3(0.0); // only to draw it after what is behind",
                 "material.backdropAlphaNode = float(0.0);");
-        if(used.ridgedNoise || used.turbulentNoise)
-            used.fractalNoise = true; // they use its gradientNoise
-        Object.keys(HELPERS).reverse().forEach(function(name){
-            if(used[name])
-                code = HELPERS[name].concat(code);
-        });
-
-        var material_code = code.join("\n");
+        var material_code = addHelpers(code).join("\n");
         var words = getWords(material_code);
         return {
             material_code: material_code,

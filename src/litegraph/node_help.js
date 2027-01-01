@@ -334,6 +334,24 @@ addHelp("texture/Triplanar", {use: "An image on any mesh without seams or stretc
     }});
 
 //*********************************************************************************
+// Post-process
+//*********************************************************************************
+
+addHelp("postprocess/ScreenOutput", {
+    use: "The image that is seen. Every post-process has exactly one. The colors are linear, and the tone mapping of the scene comes after it, so they can be more than 1",
+    inputs: [["color", "the new color of each pixel, a vec3 or a vec4. The image does not change without a link"]],
+    properties: {based_on: "whose work it comes from, an address or any text"}});
+addHelp("postprocess/SceneColor", {use: "The start of almost every post-process. To move, repeat or blur the image, change the coordinates: with several of these nodes, each one a bit further, the pixels around can be compared or mixed",
+    inputs: [["UVs", "where to read it, from 0, 0 at the bottom left to 1, 1 at the top right. The same pixel without a link"]],
+    outputs: [["color", "a vec4. The light can be more than 1"]]});
+addHelp("postprocess/ScreenSize", {use: "For what is measured in pixels: multiply `pixel` by a number and add it to the coordinates to read the pixels around. With `aspect`, circles are round and squares are square in any screen",
+    outputs: [["size", "in pixels, a vec2"], ["pixel", "the size of one pixel in texture coordinates, a vec2"], ["aspect", "the width divided by the height"]]});
+addHelp("postprocess/SceneDistance", {use: "For fog, for what depends on how far things are, and for outlines: there is an edge where it is very different in the pixels around",
+    inputs: [["UVs", "where to read it, as in SceneColor. The same pixel without a link"]],
+    outputs: [["distance", "a number"]],
+    properties: {mode: "`From camera` is in units, the meshes measure about 1. `Camera 0-1` goes from the nearest to the farthest that the camera sees, and it is very small in most scenes"}});
+
+//*********************************************************************************
 // Materials and tools
 //*********************************************************************************
 

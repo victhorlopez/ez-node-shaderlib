@@ -8,7 +8,7 @@
 
 // They have the same value everywhere, or show it already
 var WITHOUT_PREVIEW = {};
-["core/Output", "constants/Color", "constants/Number", "constants/FrameTime", "constants/Time", "constants/InstanceID",
+["core/Output", "postprocess/ScreenOutput", "postprocess/ScreenSize", "constants/Color", "constants/Number", "constants/FrameTime", "constants/Time", "constants/InstanceID",
     "constants/ConstVec2", "constants/ConstVec3", "constants/ConstVec4", "coordinates/InstanceGrid",
     "coordinates/Depth", "coordinates/FrontFacing", "texture/TextureSample", "texture/TextureSampleCube", "materials/Material", "materials/MaterialMix",
     "materials/Convert", "materials/MeshNormal", "tools/Reroute"].forEach(function(type){ WITHOUT_PREVIEW[type] = true; });
@@ -20,6 +20,7 @@ var ICON = 12;
 var NEEDS_MESH = /\b(v_pos|v_local_pos|v_local_normal|view_dir|half_dir|normal|pixel_normal_ws|reflected_vector|TBN|depth)\b/;
 var NEEDS_SURFACE = /\bsceneDistance\b/;
 var NEEDS_SCENE = /\b(sceneDistance|sceneCameraDistance|sceneLinearDepth)\b/;
+var NEEDS_IMAGE = /\b(screenColor|screenPixels|screenDistance|screenLinearDepth)\b/;
 var NEEDS_TIME = /\b(u_time|u_frame_time)\b/;
 
 //*********************************************************************************
@@ -182,11 +183,14 @@ function generatePreview(graph, node, colors, slot)
     code = code.clone();
     code.output_var = EZShaderLib.convertType(code.getOutputVar(), type, "vec3");
 
-    var shader = EZShaderLib.target.createPreview(code);
+    var is_image = NEEDS_IMAGE.test(text); // it reads the scene, like the post-process where it is
+    var shader = is_image ? EZShaderLib.target.createPostProcess(code) : EZShaderLib.target.createPreview(code);
     shader.globals = graph.globals;
     shader.instances = 1;
     var needs_mesh = NEEDS_MESH.test(text);
-    if(NEEDS_SCENE.test(text))
+    if(is_image)
+        shader.shape = "image";
+    else if(NEEDS_SCENE.test(text))
         shader.shape = needs_mesh || NEEDS_SURFACE.test(text) ? "scene" : "screen";
     else
         shader.shape = needs_mesh ? "sphere" : "plane";
@@ -213,7 +217,8 @@ function generatePreview(graph, node, colors, slot)
  * @param {Object} target one of EZShaderLib.targets
  * @return {Object} by id of the node, the same as generateShader, with `shape` and `is_animated`. The nodes that do not have a value
  *                  are not there. The shape is "plane" or "sphere", and for what reads the depth of the scene, "scene", the mesh of
- *                  the material in its place, or "screen", everything that the camera sees
+ *                  the material in its place, or "screen", everything that the camera sees.
+ *                  "image" is not a material, it is a post-process, for what reads the image of the scene
  */
 ShaderGraph.prototype.generatePreviews = function(target)
 {

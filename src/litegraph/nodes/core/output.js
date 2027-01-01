@@ -228,6 +228,7 @@ LGraphShader.prototype.getChannels = function()
  */
 LGraphShader.prototype.generateShader = function(target)
 {
+    this.graph.checkKind();
     var expanded = this.graph.expandMaterials(target);
     if(expanded)
         return expanded.findNodesByType("core/Output")[0].generateShader(target);

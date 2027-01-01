@@ -13,13 +13,17 @@ ShaderGraph.prototype.clear = function()
     this.globals = {}; // for the global vars in shaders
     this.materials = {}; // other graphs that are used in this one, see material_expansion.js
     this.shader_output = null;
+    this.kind = "material"; // see graph_kinds.js. configure replaces it too
     this.material = EZShaderLib.targets["three-nodes"].default_material; // configure replaces it if it is saved
     LGraph.prototype.clear.call(this);
 };
 
 ShaderGraph.prototype.onSerialize = function(data)
 {
-    data.material = this.material;
+    if(this.kind == "postprocess")
+        data.kind = this.kind;
+    else
+        data.material = this.material;
     var materials = this.getUsedMaterials();
     if(Object.keys(materials).length)
         data.materials = materials;
@@ -160,10 +164,10 @@ ShaderGraph.prototype.loadFromURL = function(url, on_pre_configure, on_complete)
  * Writes the shader of the graph for a target, without changing the one in graph.shader_output
  * @method generateShader
  * @param {Object} target one of EZShaderLib.targets
- * @return {Object} the shader, null if there is no Output node
+ * @return {Object} the shader, null if there is no output node
  */
 ShaderGraph.prototype.generateShader = function(target)
 {
-    var output = this.findNodesByType("core/Output")[0];
+    var output = this.getOutputNode();
     return output ? output.generateShader(target) : null;
 };

@@ -3,13 +3,13 @@ declare(PProcedural);
 
 /**
  * Pieces of the nodes that calculate a pattern. `method` is the method of the target that writes it, and `helper` the
- * function that it calls, if any.
+ * function that it calls, if any, or a list of them if it needs others.
  */
 function PProcedural(id, method, helper, includes)
 {
     this.id = id;
     this.getBodyCode = function(args){ return EZShaderLib.target[method].apply(EZShaderLib.target, args); };
-    this.getHelperCode = function(){ return helper ? EZShaderLib.target.helper(helper) : ""; };
+    this.getHelperCode = function(){ return [].concat(helper || []).map(function(name){ return EZShaderLib.target.helper(name); }); };
     this.getIncludes = function(){ return includes || {}; };
 }
 
@@ -22,9 +22,10 @@ PProcedural.prototype.getCode = function (params) {
     var code = is_vertex ? vertex : fragment;
     code.setBody(this.getBodyCode([params.out_var].concat(params.args, is_vertex)));
     code.setIncludesFromMap(this.getIncludes());
-    var helper = this.getHelperCode();
-    if(helper)
-        code.addHeaderLine(helper);
+    this.getHelperCode().forEach(function(helper){
+        if(helper)
+            code.addHeaderLine(helper);
+    });
     return new ShaderCode(vertex, fragment, params.out_var);
 }
 

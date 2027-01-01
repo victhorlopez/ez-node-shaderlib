@@ -1,5 +1,22 @@
 // Functions that some nodes call, for every dialect of GLSL. The ones of three_nodes.js do the same, so the patterns do not
 // change with the target: a change here has to be done there too.
+function getFoldedNoise(name, value, result)
+{
+    return "float " + name + "(vec3 p, float octaves) {\n" +
+        "      float sum = 0.0;\n" +
+        "      float total = 0.0;\n" +
+        "      float amplitude = 1.0;\n" +
+        "      for (int i = 0; i < 6; i++) {\n" +
+        "            if (float(i) >= octaves) break;\n" +
+        "            sum += amplitude * " + value + ";\n" +
+        "            total += amplitude;\n" +
+        "            amplitude *= 0.5;\n" +
+        "            p = p * 2.0 + 17.3;\n" +
+        "      }\n" +
+        "      return " + result + ";\n" +
+        "}\n";
+}
+
 EZShaderLib.glsl_helpers = {
 
     // Sum of `octaves` of gradient noise, in 0..1
@@ -35,6 +52,12 @@ EZShaderLib.glsl_helpers = {
         "      }\n" +
         "      return clamp(0.5 + 0.9 * sum / total, 0.0, 1.0);\n" +
         "}\n",
+
+    // The same with the noise folded where it is 0: bright ridges, like the ones of mountains. They need fractalNoise before
+    ridgedNoise: getFoldedNoise("ridgedNoise", "pow(1.0 - min(abs(gradientNoise(p)) * 2.5, 1.0), 2.0)", "sum / total"),
+
+    // and the opposite: round clouds with dark creases
+    turbulentNoise: getFoldedNoise("turbulentNoise", "abs(gradientNoise(p))", "clamp(2.2 * sum / total, 0.0, 1.0)"),
 
     // x: distance to the nearest point, y: distance to the edge of the cell, z: random number of the cell
     voronoi: "vec3 voronoiHash(vec2 cell) {\n" +

@@ -20,7 +20,8 @@ var glsl_locals = {
  *   fresnel(name, normal, exp)
  *   panner(type, name, uv, dx, dy, time)
  *   reflectedVector()              declares reflected_vector
- *   noise(name, uv, scale, octaves, time, type)    declares a float in 0..1. type is the one of uv, vec2 or vec3
+ *   noise(name, uv, scale, octaves, time, type, func)    declares a float in 0..1. type is the one of uv, vec2 or vec3, and func
+ *                                  the helper that it calls: fractalNoise if there is none, ridgedNoise or turbulentNoise
  *   voronoi(name, uv, scale, time, jitter, type)   declares a vec3: distance to the point, distance to the edge, random number
  *   heightToNormal(name, height, next_x, next_y, strength, is_vertex)     declares a normal in world space. The next ones are the
  *                                  height in the next pixels, or null. There are no derivatives in the vertex shader, so it is
@@ -123,11 +124,12 @@ EZShaderLib.glsl = {
             "      " + name + ".y += " + dy + " * " + time + ";\n";
     },
 
-    noise: function(name, uv, scale, octaves, time, type)
+    noise: function(name, uv, scale, octaves, time, type, func)
     {
+        func = func || "fractalNoise";
         if(type == "vec3")
-            return this.declare("float", name, "fractalNoise(" + uv + " * " + scale + " + vec3(0.0, 0.0, " + time + "), " + octaves + ")");
-        return this.declare("float", name, "fractalNoise(vec3(" + uv + " * " + scale + ", " + time + "), " + octaves + ")");
+            return this.declare("float", name, func + "(" + uv + " * " + scale + " + vec3(0.0, 0.0, " + time + "), " + octaves + ")");
+        return this.declare("float", name, func + "(vec3(" + uv + " * " + scale + ", " + time + "), " + octaves + ")");
     },
 
     voronoi: function(name, uv, scale, time, jitter, type)

@@ -170,13 +170,36 @@ var COORDINATE = "a vec2 is flat, like TextureCoords. A vec3 is solid and has no
 addHelp("procedural/Noise", {use: "The base of natural materials: clouds, dirt, rust, stains, and how the roughness changes. Most of its values are between 0.3 and 0.7, so use SmoothStep or Remap after it to have more contrast",
     inputs: [["coordinate", COORDINATE + ". Add another noise to it to twist the pattern"], ["time", "changes its shape without moving it. Still without a link"]],
     outputs: [["result", "from 0 to 1"]],
-    properties: {Scale: "how many details there are: 3 is large stains and 40 is grain", Octaves: "1 is soft, and 6 has small details inside of the large ones. More is slower"}});
+    properties: {Scale: "how many details there are: 3 is large stains and 40 is grain", Octaves: "1 is soft, and 6 has small details inside of the large ones. More is slower",
+        Type: "Smooth is clouds and stains. Ridged has bright lines: veins, lightning or mountains. Turbulence is round with dark creases: smoke, fire or marble"}});
 addHelp("procedural/Voronoi", {use: "Cells: stones, tiles, scales, leather, cracks, or the light under water",
     inputs: [["coordinate", COORDINATE], ["time", "moves the cells. Still without a link"]],
     outputs: [["distance", "0 in the center of each cell, and up to about 0.8 far from it"],
         ["edge", "0 in the borders, and up to about 0.5 inside. With SmoothStep between 0 and 0.05 it is a mask with the joints in black"],
         ["cell", "a random number for each cell, from 0 to 1, the same in all of it. To give each one another color or height"]],
     properties: {Scale: "how many cells there are", Jitter: "0 is a regular grid, and 1 has the cells anywhere"}});
+addHelp("procedural/Bricks", {use: "Walls, tiles, planks and pavements. Use cell for the color of each brick, and mask for the joints and the relief",
+    inputs: [["coordinate", "the texture coordinates of the mesh if there is no link. Add a small noise to them for old bricks"]],
+    outputs: [["mask", "1 in the bricks and 0 in the joints"], ["cell", "a random number for each brick, from 0 to 1"], ["coordinate", "from 0 to 1 inside of each brick, to put an image or another pattern in it"]],
+    properties: {Columns: "bricks in each row", Rows: "how many rows there are", Joint: "width of the joints, 1 is the height of a brick", Offset: "how much every other row moves: 0.5 is a wall and 0 is tiles",
+        Softness: "makes the edges of the bricks round, for HeightToNormal. 0 is a sharp edge"}});
+addHelp("procedural/Checker", {use: "Two colors in squares, for floors and to see how the texture coordinates are",
+    inputs: [["coordinate", "the texture coordinates of the mesh if there is no link"]],
+    outputs: [["mask", "1 or 0, for the alpha of Mix"], ["cell", "a random number for each square, from 0 to 1"]],
+    properties: {Scale: "how many squares there are"}});
+addHelp("procedural/Dots", {use: "Polka dots, holes, rivets and halftones",
+    inputs: [["coordinate", "the texture coordinates of the mesh if there is no link"]],
+    outputs: [["mask", "1 in the dots and 0 in the rest"], ["cell", "a random number for each dot, from 0 to 1"]],
+    properties: {Scale: "how many dots there are in a row", Radius: "0.5 is when they touch", Offset: "how much every other row moves, 0.5 puts each dot between two", Softness: "how much the edge is blurred"}});
+addHelp("procedural/Hexagons", {use: "Honeycombs, tiles, and shields or panels of science fiction",
+    inputs: [["coordinate", "the texture coordinates of the mesh if there is no link"]],
+    outputs: [["mask", "1 in the hexagons and 0 in the joints"], ["cell", "a random number for each hexagon, from 0 to 1"], ["edge", "0 in the borders and 0.5 in the center"]],
+    properties: {Scale: "how many hexagons there are in a row", Joint: "width of the joints, 1 is the width of a hexagon", Softness: "makes the edges round, for HeightToNormal. 0 is a sharp edge"}});
+addHelp("procedural/Shape", {use: "Only one shape, for decals, badges and buttons. To repeat it, connect the coordinate of Bricks",
+    inputs: [["coordinate", "the texture coordinates of the mesh if there is no link"]],
+    outputs: [["mask", "1 inside of the shape and 0 in the rest"], ["distance", "to the edge: negative inside and positive outside. With Lines or SmoothStep it makes borders and glows"]],
+    properties: {shape: "Circle, Box, Ring or Polygon", size: "the radius", width: "of the box", height: "of the box", roundness: "radius of the corners of the box", thickness: "of the ring",
+        sides: "of the polygon, from 3", center_x: "where it is, 0.5 is the middle", center_y: "where it is, 0.5 is the middle", softness: "how much the edge is blurred"}});
 addHelp("procedural/Gradient", {use: "Turns a number into colors: the best way to color a noise or a mask with more than two colors",
     inputs: [["position", "the number, each color is at its position", true]],
     outputs: [["color", "a vec4"], ["value", "how bright the color is, from 0 to 1"]],

@@ -7,7 +7,8 @@ function LGraphScreenOutput()
 {
     this.uninstantiable = true;
     this.clonable = false;
-    this.properties = { based_on:"" }; // the same as in Output
+    this.properties = { based_on:"", author:"", license:"None" }; // the same as in Output
+    this.options = { license:{multichoice:LGraphShader.licenses} };
     this.addShaderInput("color","vec3", {float:1, vec3:1, vec4:1});
     this.size = [Math.max(125, this.size[0]), this.size[1]];
 }

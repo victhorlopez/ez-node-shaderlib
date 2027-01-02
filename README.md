@@ -4,7 +4,7 @@ ez-node-shaderlib
 Writes the code of a shader from a graph of nodes. It is the part of [ez-shader-editor](https://github.com/victhorlopez/ez-shader-editor) that generates the shaders.
 
  * `src/core` assembles the code from pieces. It does not need litegraph, a renderer or a page, so it also works in Node.
- * `src/targets` has an adapter for each engine: `webgl` (GLSL ES 1.0), `three` (three.js, GLSL ES 3.0) and `three-nodes` (the node materials of three.js, in TSL).
+ * `src/targets` has an adapter for each engine: `three` (three.js, GLSL ES 3.0) and `three-nodes` (the node materials of three.js, in TSL).
  * `src/litegraph` has the nodes for [litegraph.js](https://github.com/jagenjo/litegraph.js), and the graph and the canvas for them.
 
 Usage
@@ -62,7 +62,7 @@ Adding a target
 Write a file in `src/targets`, and import it in `src/core/index.js`. `glsl.js` explains the methods that every target has. The pieces only use them, so they never have to
 know which target is running: what is different in an engine goes in its target, not in the pieces.
 
-A dialect of GLSL starts from `EZShaderLib.glsl` and changes what it needs, like `webgl.js`. Another language writes all of them, like
+A dialect of GLSL starts from `EZShaderLib.glsl` and changes what it needs, like `three.js` in that folder. Another language writes all of them, like
 `three_nodes.js`. That one is javascript that runs in the page, so it also checks that a graph can't add code of its own.
 
 Building and testing

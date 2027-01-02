@@ -55,7 +55,7 @@ addFormulaNode("math/OneMinus", "1 - A, to turn around a value from 0 to 1", {},
     return [type, w.target.operation("-", "1.0", a)];
 });
 
-// round() is not in WebGL 1, and what it does with the halves depends on the computer
+// What round() does with the halves depends on the computer
 addFormulaNode("math/Round", "The nearest integer. The halves go up", {}, {}, null, function(w, a, type){
     return [type, w.target.call("floor", [w.op(type, "+", a, "0.5")], type)];
 });

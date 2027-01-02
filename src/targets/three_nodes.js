@@ -1,7 +1,7 @@
 import { CodePiece } from '../core/code_piece.js';
 import { EZShaderLib } from '../core/shaderlib.js';
 import { getGemFacets } from './gem.js';
-import { exportTextures, getInstancesComment } from './webgl.js';
+import { exportTextures, getInstancesComment } from './export_helpers.js';
 
 // The node materials of three.js (MeshStandardNodeMaterial...), written in TSL, that is javascript. The graph only gives the
 // inputs of the material, and three.js does the lighting: so it works with the lights, shadows, fog and environment of any scene.

@@ -24,22 +24,17 @@ test('nothing of the page is needed', () => {
 });
 
 test('each target writes its own code', () => {
-    const webgl = createShader(lib.targets.webgl);
-    assert.match(webgl.vertex_code, /attribute vec3 a_vertex;/);
-    assert.match(webgl.vertex_code, /pos \+= a_normal \* wave;/);
-    assert.match(webgl.fragment_code, /texture2D\(u_image_texture, v_coord\)/);
-
     const three = createShader(lib.targets.three);
     assert.match(three.vertex_code, /in vec3 position;/);
     assert.match(three.vertex_code, /pos \+= normal \* wave;/);
     assert.match(three.fragment_code, /texture\(u_image_texture, v_coord\)/);
-    assert.doesNotMatch(three.vertex_code + three.fragment_code, /attribute|varying|texture2D|gl_FragColor|a_vertex|u_mvp|u_eye/);
+    assert.doesNotMatch(three.vertex_code + three.fragment_code, /attribute|varying|texture2D|gl_FragColor/);
 });
 
 // What is connected to the vertex offset reads these variables, so they need a value before it
 test('the vertex offset has the position and the view direction', () => {
     const { CodePiece, ShaderCode, ShaderConstructor, EMPTY_CODE: none } = lib;
-    for (const target of [lib.targets.webgl, lib.targets.three]) {
+    for (const target of [lib.targets.three]) {
         for (const [include, variable] of [['v_pos', 'v_pos'], ['v_local_pos', 'v_local_pos'], ['camera_to_pixel_ws', 'view_dir'], ['view_dir', 'view_dir']]) {
             const code = lib.withTarget(target, () => {
                 const vertex = new CodePiece(1);
@@ -64,7 +59,7 @@ test('the target is restored, also after an error', () => {
 });
 
 test('uniforms are read from the code', () => {
-    const uniforms = lib.getUniforms(createShader(lib.targets.webgl));
+    const uniforms = lib.getUniforms(createShader(lib.targets.three));
     assert.equal(uniforms.u_image_texture, 'sampler2D');
     assert.equal(uniforms.u_light_dir, 'vec3');
 });

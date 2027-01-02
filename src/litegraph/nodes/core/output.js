@@ -151,7 +151,7 @@ LGraphShader.prototype.setValue = function(v)
 
 LGraphShader.prototype.onExecute = function()
 {
-    this.graph.shader_output = this.generateShader(this.graph.shader_target || EZShaderLib.targets.webgl);
+    this.graph.shader_output = this.generateShader(this.graph.shader_target || EZShaderLib.targets.three);
 }
 
 LGraphShader.prototype.onDrawBackground = function(ctx)

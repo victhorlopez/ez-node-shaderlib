@@ -61,7 +61,22 @@ var glsl_locals = {
  *   cubes_in_vertex                if cubemaps can be read in the vertex shader
  *   reads_scene                    if sceneDepth can read the scene
  *
- * This file has the ones that are the same in every dialect of GLSL. See webgl.js for what a dialect has to add.
+ * This file has the ones that are the same in every dialect of GLSL. A dialect, like three.js, adds this for ShaderConstructor:
+ *
+ *   vertex_header             first lines of the vertex shader
+ *   fragment_header           first lines of the fragment shader
+ *   attribute                 keyword of the vertex attributes
+ *   vertex_varying            keyword of the varyings, in the vertex shader
+ *   fragment_varying          keyword of the varyings, in the fragment shader
+ *   position, normal, uv      names of the vertex attributes
+ *   matrices                  declaration of the matrices, for the vertex shader
+ *   model, mvp                the model matrix, and the one that goes from the model to the screen
+ *   instance                  number of the copy of the mesh, a float
+ *   eye                       uniform with the position of the camera, in world space
+ *   output                    variable with the final color
+ *   sample2D, sampleCube, exportFile
+ *
+ * The rest of the uniforms (u_time, u_light_dir...) have the same name in all of them.
  */
 EZShaderLib.glsl = {
     has_branches: true,
@@ -170,8 +185,7 @@ EZShaderLib.glsl = {
 
     frontFacing: function(name, is_vertex) { return this.declare("float", name, is_vertex ? "1.0" : "gl_FrontFacing ? 1.0 : 0.0"); },
     worldNormal: function(normal) { return "normalize((" + this.model + " * vec4(" + normal + ", 0.0)).xyz)"; },
-    // there is no inverse() in WebGL 1, so there it is only right if the object is not turned or scaled
-    localEye: function() { return this.eye + " - " + this.model + "[3].xyz"; },
+    localEye: function() { return "(inverse(" + this.model + ") * vec4(" + this.eye + ", 1.0)).xyz"; },
     worldNormalHeader: function() { return "uniform mat4 " + this.model + ";\n"; }, // the vertex shader always has it
 
     helper: function(name) { return EZShaderLib.glsl_helpers[name]; },

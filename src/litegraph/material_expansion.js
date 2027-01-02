@@ -654,7 +654,7 @@ ShaderGraph.prototype.expandMaterials = function(target, shown)
  */
 ShaderGraph.prototype.turnIntoNodes = function(node)
 {
-    var data = new Expansion(this, this.shader_target || EZShaderLib.targets.webgl, node.id).run();
+    var data = new Expansion(this, this.shader_target || EZShaderLib.targets.three, node.id).run();
     var views = (this.list_of_graphcanvas || []).map(function(canvas){
         return {canvas: canvas, scale: canvas.ds.scale, offset: [canvas.ds.offset[0], canvas.ds.offset[1]]};
     });

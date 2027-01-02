@@ -32,7 +32,6 @@ export { PTextureSample } from './pieces/textures/texture_sample_piece.js';
 export { PTime } from './pieces/time_piece.js';
 import '../targets/glsl_helpers.js';
 import '../targets/glsl.js';
-import '../targets/webgl.js';
 import '../targets/three.js';
 import '../targets/three_nodes.js';
 

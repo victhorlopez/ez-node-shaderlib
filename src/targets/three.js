@@ -1,6 +1,6 @@
 import { EZShaderLib } from '../core/shaderlib.js';
 import './glsl.js';
-import { exportTextures, getInstancesComment, toTemplateLiteral } from './webgl.js';
+import { exportTextures, getInstancesComment, toTemplateLiteral } from './export_helpers.js';
 
 // three.js, as a RawShaderMaterial. It is GLSL ES 3.0: three.js only works with WebGL 2, and the
 // derivatives used by the normal maps are not available there with GLSL ES 1.0.
@@ -26,7 +26,6 @@ EZShaderLib.targets.three = Object.assign({}, EZShaderLib.glsl, {
     eye: "cameraPosition",
     output: "frag_color",
 
-    localEye: function() { return "(inverse(" + this.model + ") * vec4(" + this.eye + ", 1.0)).xyz"; },
     sample2D: function(id, uv) { return "texture(" + id + ", " + uv + ")"; },
     sampleCube: function(id, dir) { return "texture(" + id + ", " + dir + ")"; },
 

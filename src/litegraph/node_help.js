@@ -79,6 +79,8 @@ addHelp("core/Output", {
     ],
     properties: {
         based_on: "address or name of the work that the graph is based on, it is shown over the preview",
+        author: "who made the graph, it is shown over the preview",
+        license: "how others can use the graph, it is shown over the preview. Only its author can choose it, so leave it as it is if they did not say it",
         instances: "how many copies of the mesh are drawn. They are in the same place until `vertex offset` moves them, see InstanceID and InstanceGrid"
     }
 });
@@ -386,7 +388,8 @@ addHelp("texture/Triplanar", {use: "An image on any mesh without seams or stretc
 addHelp("postprocess/ScreenOutput", {
     use: "The image that is seen. Every post-process has exactly one. The colors are linear, and the tone mapping of the scene comes after it, so they can be more than 1",
     inputs: [["color", "the new color of each pixel, a vec3 or a vec4. The image does not change without a link"]],
-    properties: {based_on: "whose work it comes from, an address or any text"}});
+    properties: {based_on: "whose work it comes from, an address or any text", author: "who made it",
+        license: "how others can use it. Only its author can choose it, so leave it as it is if they did not say it"}});
 addHelp("postprocess/SceneColor", {use: "The start of almost every post-process. To move, repeat or blur the image, change the coordinates: with several of these nodes, each one a bit further, the pixels around can be compared or mixed",
     inputs: [["UVs", "where to read it, from 0, 0 at the bottom left to 1, 1 at the top right. The same pixel without a link"]],
     outputs: [["color", "a vec4. The light can be more than 1"]]});

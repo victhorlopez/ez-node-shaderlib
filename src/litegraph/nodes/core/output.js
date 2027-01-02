@@ -12,9 +12,10 @@ export function LGraphShader()
 {
     this.uninstantiable = true;
     // based_on: whose work the graph comes from, an address or any text. It does not change the shader
+    // author and license: who made the graph, and how others can use it. They do not change the shader either
     // instances: how many copies of the mesh are drawn, see InstanceID
-    this.properties = { based_on:"", instances:1 };
-    this.options = { instances:{step:1} };
+    this.properties = { based_on:"", author:"", license:"None", instances:1 };
+    this.options = { license:{multichoice:LGraphShader.licenses}, instances:{step:1} };
     this.clonable = false;
     this.addShaderInput("albedo","vec3", {vec3:1, vec4:1});
     this.addShaderInput("normal","vec3", {vec3:1, vec4:1}); // tangent space normal, if written
@@ -57,6 +58,9 @@ LGraphShader.skip_list = true; // every graph has one already
 // A float moves the vertices along their normal, and a vec3 in any direction, in the space of the object
 LGraphShader.offset_types = {float:1, vec3:1};
 LGraphShader.MAX_INSTANCES = 10000;
+
+// With the names of https://spdx.org/licenses. Without one, others can't use the graph without asking
+LGraphShader.licenses = ["None", "CC-BY-4.0", "CC0-1.0", "MIT"];
 
 // Only for the materials of three.js, and `material`, that has the value of all the inputs that are not connected. New ones have to be added at the end: the links of the graphs are saved by position.
 LGraphShader.material_inputs = [["metalness","float"], ["roughness","float"], ["ao","float"], ["clearcoat","float"],
